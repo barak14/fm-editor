@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Record FM27 Game Pass 0.9.2562.0 (27.1.1+2511875) from the Jackhamerp24 and FMLibreEditor profiles, which agree; pinned by PE identity. Every module address moved on this package, so without the record it attached read-only. Not checked here.
 - Record FM27 Steam 27.1.1+2511875 (build 26797085) from the published Jackhamerp24 and FMLibreEditor profiles, pinned by fingerprint and PE identity. Only the player-coach class moved; the arrays, date, finance and human-manager classes were confirmed read-only on a live save, writes were not.
 - Import five FM27 Steam and Game Pass packages from Jackhamerp24's offsets and pin them by PE identity. Show a backup warning on builds not checked here.
 - Discover missing FM27 class addresses from RTTI and add imported FM27 field mappings.

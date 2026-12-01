@@ -842,6 +842,35 @@ with date 0 (allowed).
 Not yet checked on this package: a write and Undo confirmed in FM, and the date
 advancing after a game day. Feature gating is the same as the earlier package.
 
+### Store package 0.9.2562.0 (imported, not checked here)
+
+Recorded build `FM27_GAMEPASS_27_1_1`. The package carries
+`27.1.1+2511875`, the same patch as Steam build 26797085 (see "Steam 27.1.1
+build"). It is imported from two published profiles, both fetched 2026-12-01:
+Jackhamerp24 `offsets/27.1.1+2511875-gamepass.json` and FMLibreEditor
+`profiles/fm27/gamepass-0.9.2562.0.toml`. They agree on the PE identity
+(timestamp `0x6AFF583B`, SizeOfImage `0x17624000`), the arrays and the date.
+The record is pinned by PE identity only; the fingerprint is 0 because the DLL
+is not available here. Struct layouts are the 27.1 ones (`FM27_1`); FMLibreEditor
+also gives corporate facilities at finance `+0x8AD` on this package.
+
+Unlike Steam, every module address moved; the arrays are `0x1FE0` lower than
+on 0.9.2524.0. Without this record the recorded candidates fail the array
+check, the module scan takes over, and the build is read-only.
+
+| Value | 0.9.2524.0 | 0.9.2562.0 | Source |
+|---|---|---|---|
+| Players / staff / clubs data | 0x53FAE88 / 0x53FAED0 / 0x53FB040 | 0x53F8EA8 / 0x53F8EF0 / 0x53F9060 | FMLibreEditor `[arrays]`; Jackhamerp24 `staff.personListRootRva` agrees on staff |
+| Stadium root | 0x53FAE08 | 0x53F8E28 | Derived (players −0x80); **unverified** |
+| Current date | 0x539DD10 | 0x539BD10 | FMLibreEditor `current_date` |
+| Full-finance class | 0x4A707B8 | 0x4A6E7B8 | Jackhamerp24 `club.finance.vtable` |
+| Player-coach class | 0x4C9ECB8 | 0x4C9CB08 | Jackhamerp24 `playerVtables[1]` |
+| Human-manager class | 0x4A471CC | 0x4A451CC | Jackhamerp24 `staff.kinds[2].staffVtable` |
+
+Jackhamerp24's 0.9.2524.0 profile gives the same 0.9.2524.0 classes as the
+table, which were confirmed here by the scan census. Nothing on 0.9.2562.0 has
+been read or written here.
+
 ### Bring-up checklist for a new package
 
 Windows, Game Pass FM27 with a save loaded, debug build via `cargo build`.
@@ -1168,6 +1197,7 @@ earlier; only its PE identity is imported here.
 | Steam 27.1.0+2505117 (26620374) | `offsets/27.1.0+2505117-steam.json`; `profiles/fm27/steam-26620374.toml` (date) | `0x6AF5C68F` / `0x18878000` | `0x58268E0` | Runtime RTTI lookup |
 | Steam 27.1.1+2511875 (26797085) | `offsets/27.1.1+2511875-steam.json`; `profiles/fm27/steam-26797085.toml` (date); fetched 2026-11-26 | `0x6AFF57A2` / `0x1849A000` | `0x58268E0` | `0x4E2170C` from the live RTTI census, see "Steam 27.1.1 build" |
 | Game Pass 27.0.0+2493426 | `offsets/27.0.0+2493426-gamepass.json` | `0x6AE563A1` / `0x175DA000` | `0x56257C8` | Runtime RTTI lookup |
+| Game Pass 27.1.1+2511875 (0.9.2562.0) | `offsets/27.1.1+2511875-gamepass.json`; `profiles/fm27/gamepass-0.9.2562.0.toml` (arrays, date); fetched 2026-12-01 | `0x6AFF583B` / `0x17624000` | `0x539BD10` | `0x4A451CC`, see "Store package 0.9.2562.0" |
 | Epic 27.1.0 | `profiles/fm27/epic-27.1.0.toml` | `0x6AF5C793` / `0x18095000` | `0x58268E0` | Runtime RTTI lookup |
 
 The two Steam 27.0.1 packages share one address set. Staff, clubs and stadium

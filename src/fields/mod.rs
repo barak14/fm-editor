@@ -1332,6 +1332,16 @@ mod player_schema_tests {
                 0,
                 &[(0x6AE563A1, 0x175DA000)],
             ),
+            (
+                &fm27::FM27_GAMEPASS_27_1_1,
+                &fm27::FM27_GAMEPASS_27_1,
+                [
+                    0x53F8EA8, 0x53F8EF0, 0x53F9060, 0x53F8E28, 0x539BD10, 0x4A6E7B8, 0x4C9CB08,
+                    0x4A451CC,
+                ],
+                0,
+                &[(0x6AFF583B, 0x17624000)],
+            ),
         ] {
             let [
                 humans,

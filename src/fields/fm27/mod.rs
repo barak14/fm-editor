@@ -190,6 +190,38 @@ pub static FM27_GAMEPASS_27_1: RecordedBuild = RecordedBuild {
     ..FM27_GAMEPASS
 };
 
+/// FM27 Game Pass, Store package 0.9.2562.0 (27.1.1+2511875), not checked here.
+///
+/// Jackhamerp24/Football-Manager-27-Editor offsets/27.1.1+2511875-gamepass.json and
+/// FMLibreEditor profiles/fm27/gamepass-0.9.2562.0.toml (fetched 2026-12-01) agree
+/// on the PE identity, arrays and date; the classes are Jackhamerp24's. The stadium
+/// root keeps the players -0x80 relation of the earlier packages. No fingerprint:
+/// the DLL is not available here. Evidence in docs/fm27/memory-layout.md
+/// ("Store package 0.9.2562.0").
+pub static FM27_GAMEPASS_27_1_1: RecordedBuild = RecordedBuild {
+    schema_name: "FM27_GAMEPASS_27_1_1",
+    fingerprint: 0,
+    pe_identities: &[PeIdentity {
+        timestamp: 0x6AFF583B,
+        size_of_image: 0x17624000,
+    }],
+    checked_here: false,
+    addresses: ModuleAddresses {
+        rva_humans_data: 0x53F8EA8,
+        rva_humans_end: 0x53F8EB0,
+        rva_staff_data: 0x53F8EF0,
+        rva_staff_end: 0x53F8EF8,
+        rva_clubs_data: 0x53F9060,
+        rva_clubs_end: 0x53F9068,
+        rva_stadium_base: 0x53F8E28,
+        rva_current_date: 0x539BD10,
+        full_finance_vtable_rva: 0x4A6E7B8,
+        player_coach_vtable_rva: 0x4C9CB08,
+        human_manager_vtable_rva: 0x4A451CC,
+    },
+    ..FM27_GAMEPASS_27_1
+};
+
 // Jackhamerp24/Football-Manager-27-Editor offsets/27.0.0+2493426-steam.json (80f2d27, 2026-11-23), not checked here.
 pub static FM27_STEAM_27_0_0_2493426: RecordedBuild = RecordedBuild {
     schema_name: "FM27_STEAM_27_0_0_2493426",
