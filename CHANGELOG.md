@@ -12,6 +12,10 @@ FM27 builds from every storefront up to the 27.1.1 update are recorded from two 
 - Discover missing FM27 class addresses from RTTI and add imported FM27 field mappings.
 - Record FM27 Epic 27.1, identify the original Steam build by its PE header, and fill in the missing Steam date addresses from FMLibreEditor. Correct FM27 supporter labels and use the new corporate-facilities offset on 27.1. Add signed jadedness, contract happiness and season transfer budget readings and expand read-only contract inspection. The new mappings were not checked in a live save here.
 
+### Packaging
+
+- Pin the 0.5.1 native packaging identity to the immutable `v0.5.1` application tag at commit `afb9efdd6fa127e640d00347efcd00b34700a3b6` from successful build `46569152750`, with an independent packaging revision.
+
 ## 0.5.0 (prerelease)
 
 FM24 Epic and FM27 Game Pass 27.1 become recorded builds. Other builds of FM24, FM26 and FM27 are validated at runtime instead of refused, and builds whose addresses moved can be opened read-only from a module scan.
