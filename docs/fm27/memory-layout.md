@@ -729,7 +729,7 @@ and classes as the published profiles:
 |---|---|---|---|
 | Players / staff / clubs data | 0x587B8B8 / 0x587B900 / 0x587BA70 | unchanged | Scan: 61/64, 64/64 and 63/64 valid entries; FMLibreEditor `[arrays]` agrees |
 | Stadium root | 0x587B838 | unchanged | Derived (players −0x80); **unverified** |
-| Current date | 0x58268E0 | unchanged | FMLibreEditor profile (12 of 12 checks on a 19 Oct 2026 save). Here raw 0x07EC4B66: day 102 of 2028, not compared with FM's screen. The scan alone did not settle it (6 date-shaped candidates) |
+| Current date | 0x58268E0 | unchanged | FMLibreEditor profile (12 of 12 checks on a 19 Oct 2026 save). Here raw 0x07EC4B66: day 358 of 2028, not compared with FM's screen. The scan alone did not settle it (6 date-shaped candidates) |
 | Full-finance class | 0x4E52C38 | unchanged | Jackhamerp24 `club.finance.vtable`; Arsenal's finance object (club+0x150) carries this vtable and decodes: balance £54.4M (+0x0C), transfer budget £38.0M (+0x7C4), season budget £106.8M (+0x7C8), wages £5.8M/£6.0M (+0x808/+0x814), ticket 49.0 (+0x864), corporate 19 at the 27.1 offset +0x8AD |
 | Player-coach class | 0x50EAC28 | **0x50EAAF8** | Jackhamerp24 `playerVtables[1]`; scan census 217/217 valid shifted, 0/217 unshifted; MSVC RTTI |
 | Human-manager class | 0x4E2170C | unchanged | Scan census by MSVC RTTI |
