@@ -738,6 +738,43 @@ Not checked on this build: the stadium root, the date on FM's own screen, and
 writes. The scan's finance note ("0/13 clubs with plausible money fields") is
 the scan's plausibility rule, not the layout: the fields above decode.
 
+## Steam 27.2.0 build
+
+Steam updated FM27 on 2026-12-09 to Steam build ID **27154886**.
+`game_plugin.dll` reports ProductVersion `27.2.0+2531741` and FileVersion `27.2`.
+The editor header fingerprint is **0xF575D24FAC1C097B**. The PE identity is
+timestamp `0x6B132166`, SizeOfImage `0x17FCC000`. The FMLibreEditor profile
+agrees with the installed DLL. The recorded build `FM27_STEAM_27_2` in
+`src/fields/fm27/mod.rs` pins both.
+
+Every module address moved, so 0.5.1 does not pin this build. The struct
+layout is the 27.1 layout.
+
+### Evidence (2026-12-10, Linux, Proton, read-only)
+
+A save with 159,683 players, 45,602 staff and 27,196 clubs, in-game date
+7 December 2030. A forced module scan (`FME_FORCE_DETECT=1`, 1.53 s) passed
+the gate: players 256/256, staff 128/128, clubs 127/128, contracts 245/245.
+With the record, the attachment is pinned by fingerprint and PE identity.
+
+| Value | 27.1.1 | 27.2.0 | Evidence |
+|---|---|---|---|
+| Players / staff / clubs data | 0x587B8B8 / 0x587B900 / 0x587BA70 | **0x58D86C8 / 0x58D8710 / 0x58D8880** | Scan: 62/64, 64/64 and 63/64 valid entries; FMLibreEditor `[arrays]` agrees |
+| Stadium root | 0x587B838 | **0x58D8648** | Derived (players −0x80); **unverified** |
+| Current date | 0x58268E0 | **0x5883560** | FMLibreEditor profile (12 of 12 checks on a 3 Aug 2032 save). Here raw 0x07EE4755: day 341 of 2030, not compared with FM's screen. The scan alone did not settle it (5 date-shaped candidates) |
+| Full-finance class | 0x4E52C38 | **0x4EAEAF8** | Scan, MSVC RTTI. Arsenal's finance object (club+0x150) carries this vtable and decodes: balance £151.4M (+0x0C), transfer budget £20.2M (+0x7C4), season budget £48.6M (+0x7C8), wages £5.7M/£6.2M (+0x808/+0x814), corporate 19 (+0x8AD). Not compared with FM's screen |
+| Player-coach class | 0x50EAAF8 | **0x5141848** | Scan census 164/164 valid shifted, 0/164 unshifted; MSVC RTTI |
+| Human-manager class | 0x4E2170C | **0x4E7BF7C** | Scan census by MSVC RTTI |
+
+The injury list keeps its layout. All 10,522 injury records of the save
+were read through `medical_ptr` (+0xF8): each start date is a valid date not
+after the current date, and light days do not exceed full days. The records
+use 128 injury types, and the eight type names read decode as text ("a hip
+injury", "a calf strain").
+
+Not checked on this build: the stadium root, the date and the finance values
+on FM's own screen, and writes.
+
 ## Game Pass build
 
 The PC Game Pass (Xbox app) release of FM27 is a separate binary built on the
@@ -1196,6 +1233,7 @@ earlier; only its PE identity is imported here.
 | Steam 27.0.1+2503222 (26577676) | `offsets/27.0.1+2503222-steam.json`; `profiles/fm27/steam-26577676.toml` (date) | `0x6AF38E5C` / `0x185FA000` | `0x57CA3B8` | Runtime RTTI lookup |
 | Steam 27.1.0+2505117 (26620374) | `offsets/27.1.0+2505117-steam.json`; `profiles/fm27/steam-26620374.toml` (date) | `0x6AF5C68F` / `0x18878000` | `0x58268E0` | Runtime RTTI lookup |
 | Steam 27.1.1+2511875 (26797085) | `offsets/27.1.1+2511875-steam.json`; `profiles/fm27/steam-26797085.toml` (date); fetched 2026-11-26 | `0x6AFF57A2` / `0x1849A000` | `0x58268E0` | `0x4E2170C` from the live RTTI census, see "Steam 27.1.1 build" |
+| Steam 27.2.0+2531741 (27154886) | `profiles/fm27/steam-27154886.toml` (arrays, date, PE); fetched 2026-12-10 | `0x6B132166` / `0x17FCC000` | `0x5883560` | `0x4E7BF7C` from the live RTTI scan, see "Steam 27.2.0 build" |
 | Game Pass 27.0.0+2493426 | `offsets/27.0.0+2493426-gamepass.json` | `0x6AE563A1` / `0x175DA000` | `0x56257C8` | Runtime RTTI lookup |
 | Game Pass 27.1.1+2511875 (0.9.2562.0) | `offsets/27.1.1+2511875-gamepass.json`; `profiles/fm27/gamepass-0.9.2562.0.toml` (arrays, date); fetched 2026-12-01 | `0x6AFF583B` / `0x17624000` | `0x539BD10` | `0x4A451CC`, see "Store package 0.9.2562.0" |
 | Epic 27.1.0 | `profiles/fm27/epic-27.1.0.toml` | `0x6AF5C793` / `0x18095000` | `0x58268E0` | Runtime RTTI lookup |
