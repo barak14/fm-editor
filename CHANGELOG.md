@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Record FM27 Steam 27.2.0+2531741 (build 27154886), pinned by fingerprint and PE identity. Every module address moved on this update. The arrays, date and PE identity are from the published FMLibreEditor profile; the finance, player-coach and human-manager classes are from the editor's RTTI scan of a live save. Players, staff, clubs, contracts and the injury list were confirmed read-only on that save, writes were not.
+
 ## 0.5.1 (prerelease)
 
 FM27 builds from every storefront up to the 27.1.1 update are recorded from two published editors' offsets, so they attach editable instead of read-only; imported builds and fields are marked not checked here.
