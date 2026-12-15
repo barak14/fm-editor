@@ -775,6 +775,50 @@ injury", "a calf strain").
 Not checked on this build: the stadium root, the date and the finance values
 on FM's own screen, and writes.
 
+## Steam 27.2.1 build
+
+Steam updated FM27 on 2026-12-16 to Steam build ID **27314995**.
+`game_plugin.dll` reports ProductVersion `27.2.1+2536568` and FileVersion `27.2.1`.
+The editor header fingerprint is **0x79751C3CE973F68A**. The PE identity is
+timestamp `0x6B1BD38E`, SizeOfImage `0x188FF000`. Both values are from the
+installed DLL. The recorded build `FM27_STEAM_27_2_1` in
+`src/fields/fm27/mod.rs` pins both.
+
+Every module address is 0x1000 higher than on 27.2.0, so earlier editors do
+not pin this build. They find the addresses by a module scan and attach
+read-only. The struct layout is the 27.1 layout. No published profile for this
+build existed on 2026-12-16.
+
+### Evidence (2026-12-16, Linux, Proton, read-only)
+
+A save with 158,658 players, 43,369 staff and 27,196 clubs, in-game date
+3 March 2031. The module scan of the 27.2.0 editor (0.46 s) passed the gate:
+players 256/256, staff 128/128, clubs 127/128, contracts 251/251. With the
+record, the attachment is pinned by fingerprint and PE identity.
+
+| Value | 27.2.0 | 27.2.1 | Evidence |
+|---|---|---|---|
+| Players / staff / clubs data | 0x58D86C8 / 0x58D8710 / 0x58D8880 | **0x58D96C8 / 0x58D9710 / 0x58D9880** | Scan: 60/64, 64/64 and 63/64 valid entries. Witnesses below |
+| Stadium root | 0x58D8648 | **0x58D9648** | Derived (players −0x80); **unverified** |
+| Current date | 0x5883560 | **0x5884560** | The 27.2.0 address plus 0x1000. Raw 0x07EF523E: day 62 of 2031. It is the only date-shaped value within 0x4000 of the address. No join date (+0x3A4) and no contract start (+0x250) of the 158,658 players is later; the latest contract start is day 62 and the latest join date is day 61. Not compared with FM's screen. The scan alone did not settle it (6 date-shaped candidates) |
+| Full-finance class | 0x4EAEAF8 | **0x4EAFAF8** | Scan, MSVC RTTI. The finance objects (club+0x150) of Tottenham and Arsenal carry this vtable and decode. Arsenal: balance £89.7M (+0x0C), transfer budget £18.3M (+0x7C4), season budget £47.9M (+0x7C8), wages £5.7M/£6.1M (+0x808/+0x814). Not compared with FM's screen |
+| Player-coach class | 0x5141848 | **0x5142848** | Scan census 155/155 valid shifted, 0/155 unshifted; MSVC RTTI |
+| Human-manager class | 0x4E7BF7C | **0x4E7CF7C** | Scan census by MSVC RTTI |
+
+Witnesses, read through the pinned record and compared with facts that the
+save cannot change:
+
+| Entity | UID | Read here | Known value |
+|---|---|---|---|
+| Kylian Mbappé (player) | 85139014 | Born day 354 of 1998, height 178 cm, joined his club on day 183 of 2024 | Born 20 December 1998, 178 cm, joined Real Madrid on 1 July 2024 |
+| Erling Haaland (player) | 29179241 | Born day 203 of 2000, height 195 cm | Born 21 July 2000, 195 cm |
+| Pep Guardiola (staff) | 1120 | Born day 18 of 1971 | Born 18 January 1971 |
+| Tottenham (club) | 728 | Full name "Tottenham Hotspur", team UID 729 | Database UID 728 |
+| Arsenal (club) | 602 | Full name "Arsenal", team UID 603 | Database UID 602 |
+
+Not checked on this build: the stadium root, the date and the finance values
+on FM's own screen, the human-manager and player-coach records, and writes.
+
 ## Game Pass build
 
 The PC Game Pass (Xbox app) release of FM27 is a separate binary built on the

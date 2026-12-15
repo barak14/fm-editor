@@ -367,6 +367,39 @@ pub static FM27_STEAM_27_2: RecordedBuild = RecordedBuild {
     ..FM27_STEAM_27_1
 };
 
+/// FM27 Steam patch 27.2.1+2536568 (Steam build ID 27314995, 2026-12-16).
+///
+/// No published profile existed on 2026-12-16. The arrays and the three class
+/// addresses come from the editor's own module scan of the live game
+/// (2026-12-16). The date address is the 27.2.0 address moved by the same
+/// 0x1000 as every other address, and it was read on the live game. The struct
+/// layout is the 27.1 one. Fingerprint and PE identity from the installed DLL.
+/// Evidence in docs/fm27/memory-layout.md ("Steam 27.2.1 build").
+pub static FM27_STEAM_27_2_1: RecordedBuild = RecordedBuild {
+    schema_name: "FM27_STEAM_27_2_1",
+    fingerprint: 0x7975_1C3C_E973_F68A,
+    pe_identities: &[PeIdentity {
+        timestamp: 0x6B1BD38E,
+        size_of_image: 0x188FF000,
+    }],
+    checked_here: false,
+    addresses: ModuleAddresses {
+        rva_humans_data: 0x58D96C8,
+        rva_humans_end: 0x58D96D0,
+        rva_staff_data: 0x58D9710,
+        rva_staff_end: 0x58D9718,
+        rva_clubs_data: 0x58D9880,
+        rva_clubs_end: 0x58D9888,
+        // Derived (players - 0x80), not checked.
+        rva_stadium_base: 0x58D9648,
+        rva_current_date: 0x5884560,
+        full_finance_vtable_rva: 0x4EAFAF8,
+        player_coach_vtable_rva: 0x5142848,
+        human_manager_vtable_rva: 0x4E7CF7C,
+    },
+    ..FM27_STEAM_27_2
+};
+
 // FMLibreEditor profiles/fm27/epic-27.1.0.toml (3db3d77, 2026-11-23), not checked here.
 // The probe found the same RVAs as Steam 26620374 (27.1.0+2505117), linked about four minutes earlier.
 pub static FM27_EPIC_27_1: RecordedBuild = RecordedBuild {

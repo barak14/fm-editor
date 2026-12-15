@@ -1325,6 +1325,16 @@ mod player_schema_tests {
                 &[(0x6B132166, 0x17FCC000)],
             ),
             (
+                &fm27::FM27_STEAM_27_2_1,
+                &fm27::FM27_STEAM_27_2,
+                [
+                    0x58D96C8, 0x58D9710, 0x58D9880, 0x58D9648, 0x5884560, 0x4EAFAF8, 0x5142848,
+                    0x4E7CF7C,
+                ],
+                0x7975_1C3C_E973_F68A,
+                &[(0x6B1BD38E, 0x188FF000)],
+            ),
+            (
                 &fm27::FM27_EPIC_27_1,
                 &fm27::FM27_STEAM_27_1,
                 [
