@@ -110,34 +110,34 @@ A branch push triggers the workflow immediately once the workflow file is pushed
 The Actions **Run workflow** button/manual dispatch requires the workflow to exist
 on the repository's default branch first. No push or dispatch publishes a release.
 
-## Preparing 0.5.1
+## Preparing 0.5.2
 
-The application version is `0.5.1`; the new tag is `v0.5.1`. Use the 0.5.1
+The application version is `0.5.2`; the new tag is `v0.5.2`. Use the 0.5.2
 section of [the changelog](../CHANGELOG.md) and the
-[release notes](release-notes/0.5.1.md). This release records FM27 27.1.1 on
-Steam and Game Pass and the FM27 builds and fields imported from published
-profiles. `v0.5.0` stays at `c507d8a62a3a7e696ca77aa3506b5e76a1b7c125` with its
-published assets. No dependency changed since 0.5.0.
+[release notes](release-notes/0.5.2.md). This release records FM27 Steam
+27.2.0 and 27.2.1. `v0.5.1` stays at
+`afb9efdd6fa127e640d00347efcd00b34700a3b6` with its published assets. No
+dependency changed since 0.5.1.
 
 1. Push the prepared source and require both **Build and package** jobs to pass
    for that exact commit. Download the Windows and Linux portable artifacts;
-   their `BUILD-INFO.json` must say `0.5.1` and identify that commit.
-2. Smoke-test the extracted **Windows** release binary against FM27 Game Pass
-   0.9.2562.0: attach, confirm the toolbar does not say "read-only: detected
-   addresses", then one controlled edit and Undo. Record the fingerprint from the status bar.
-   Smoke-test the Linux binary against a Steam build.
-3. Create the **new** `v0.5.1` tag at the checked commit and a draft GitHub
+   their `BUILD-INFO.json` must say `0.5.2` and identify that commit.
+2. Smoke-test the extracted release binary against FM27 Steam 27.2.1: attach,
+   confirm the toolbar does not say "read-only: detected addresses" and the
+   game-detection log names schema `FM27_STEAM_27_2_1`, then one controlled
+   edit and Undo. If no write is checked, say so in the release notes.
+3. Create the **new** `v0.5.2` tag at the checked commit and a draft GitHub
    prerelease with both portable archives, the matching source and combined
-   `SHA256SUMS`. Never move `v0.5.0` or replace its binaries.
+   `SHA256SUMS`. Never move `v0.5.1` or replace its binaries.
 4. Pin native packaging in a follow-up commit: record
-   `packaging/releases/v0.5.1.json` from the successful run (commit, run,
+   `packaging/releases/v0.5.2.json` from the successful run (commit, run,
    archive/executable/canonical hashes), then update the Arch recipe, staging
    helper, workflow default and [native packages guide](native-packages.md)
    together. Attach the installer, Arch package and packaging source from that
    run's **Native packages** artifacts and regenerate `SHA256SUMS`.
 
 The [0.4.1 notes](release-notes/0.4.1.md) keep that release's reporter retest
-instructions; they still apply to 0.5.1's detection logs.
+instructions; they still apply to 0.5.2's detection logs.
 
 Version/changelog preparation or a CI artifact does not publish a release,
 create a tag or establish that all release gates have passed. Publication and

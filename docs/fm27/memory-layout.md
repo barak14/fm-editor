@@ -777,7 +777,7 @@ on FM's own screen, and writes.
 
 ## Steam 27.2.1 build
 
-Steam updated FM27 on 2026-12-16 to Steam build ID **27314995**.
+Steam updated FM27 on 2026-12-15 to Steam build ID **27314995**.
 `game_plugin.dll` reports ProductVersion `27.2.1+2536568` and FileVersion `27.2.1`.
 The editor header fingerprint is **0x79751C3CE973F68A**. The PE identity is
 timestamp `0x6B1BD38E`, SizeOfImage `0x188FF000`. Both values are from the
@@ -786,8 +786,14 @@ installed DLL. The recorded build `FM27_STEAM_27_2_1` in
 
 Every module address is 0x1000 higher than on 27.2.0, so earlier editors do
 not pin this build. They find the addresses by a module scan and attach
-read-only. The struct layout is the 27.1 layout. No published profile for this
-build existed on 2026-12-16.
+read-only. The struct layout is the 27.1 layout for the fields this editor
+reads.
+
+The FMLibreEditor profile `profiles/fm27/steam-27314995.toml` (commit
+`16b24d9` on its `fm-27-2-1` branch, fetched 2026-12-15) agrees with the
+record on the arrays, the date and the PE identity. It confirmed the date on
+a save of 9 October 2033: the only one of 23 date-shaped values that fitted
+the save's contract and injury dates. The profile has no class addresses.
 
 ### Evidence (2026-12-16, Linux, Proton, read-only)
 
@@ -800,7 +806,7 @@ record, the attachment is pinned by fingerprint and PE identity.
 |---|---|---|---|
 | Players / staff / clubs data | 0x58D86C8 / 0x58D8710 / 0x58D8880 | **0x58D96C8 / 0x58D9710 / 0x58D9880** | Scan: 60/64, 64/64 and 63/64 valid entries. Witnesses below |
 | Stadium root | 0x58D8648 | **0x58D9648** | Derived (players −0x80); **unverified** |
-| Current date | 0x5883560 | **0x5884560** | The 27.2.0 address plus 0x1000. Raw 0x07EF523E: day 62 of 2031. It is the only date-shaped value within 0x4000 of the address. No join date (+0x3A4) and no contract start (+0x250) of the 158,658 players is later; the latest contract start is day 62 and the latest join date is day 61. Not compared with FM's screen. The scan alone did not settle it (6 date-shaped candidates) |
+| Current date | 0x5883560 | **0x5884560** | FMLibreEditor profile (12 of 12 checks on a 9 Oct 2033 save); also the 27.2.0 address plus 0x1000. Here raw 0x07EF523E: day 62 of 2031. It is the only date-shaped value within 0x4000 of the address. No join date (+0x3A4) and no contract start (+0x250) of the 158,658 players is later; the latest contract start is day 62 and the latest join date is day 61. Not compared with FM's screen. The scan alone did not settle it (6 date-shaped candidates) |
 | Full-finance class | 0x4EAEAF8 | **0x4EAFAF8** | Scan, MSVC RTTI. The finance objects (club+0x150) of Tottenham and Arsenal carry this vtable and decode. Arsenal: balance £89.7M (+0x0C), transfer budget £18.3M (+0x7C4), season budget £47.9M (+0x7C8), wages £5.7M/£6.1M (+0x808/+0x814). Not compared with FM's screen |
 | Player-coach class | 0x5141848 | **0x5142848** | Scan census 155/155 valid shifted, 0/155 unshifted; MSVC RTTI |
 | Human-manager class | 0x4E7BF7C | **0x4E7CF7C** | Scan census by MSVC RTTI |
@@ -1278,6 +1284,7 @@ earlier; only its PE identity is imported here.
 | Steam 27.1.0+2505117 (26620374) | `offsets/27.1.0+2505117-steam.json`; `profiles/fm27/steam-26620374.toml` (date) | `0x6AF5C68F` / `0x18878000` | `0x58268E0` | Runtime RTTI lookup |
 | Steam 27.1.1+2511875 (26797085) | `offsets/27.1.1+2511875-steam.json`; `profiles/fm27/steam-26797085.toml` (date); fetched 2026-11-26 | `0x6AFF57A2` / `0x1849A000` | `0x58268E0` | `0x4E2170C` from the live RTTI census, see "Steam 27.1.1 build" |
 | Steam 27.2.0+2531741 (27154886) | `profiles/fm27/steam-27154886.toml` (arrays, date, PE); fetched 2026-12-10 | `0x6B132166` / `0x17FCC000` | `0x5883560` | `0x4E7BF7C` from the live RTTI scan, see "Steam 27.2.0 build" |
+| Steam 27.2.1+2536568 (27314995) | Contributor's live scan; `profiles/fm27/steam-27314995.toml` (arrays, date, PE) at `16b24d9`, fetched 2026-12-15 | `0x6B1BD38E` / `0x188FF000` | `0x5884560` | `0x4E7CF7C` from the live RTTI scan, see "Steam 27.2.1 build" |
 | Game Pass 27.0.0+2493426 | `offsets/27.0.0+2493426-gamepass.json` | `0x6AE563A1` / `0x175DA000` | `0x56257C8` | Runtime RTTI lookup |
 | Game Pass 27.1.1+2511875 (0.9.2562.0) | `offsets/27.1.1+2511875-gamepass.json`; `profiles/fm27/gamepass-0.9.2562.0.toml` (arrays, date); fetched 2026-12-01 | `0x6AFF583B` / `0x17624000` | `0x539BD10` | `0x4A451CC`, see "Store package 0.9.2562.0" |
 | Epic 27.1.0 | `profiles/fm27/epic-27.1.0.toml` | `0x6AF5C793` / `0x18095000` | `0x58268E0` | Runtime RTTI lookup |

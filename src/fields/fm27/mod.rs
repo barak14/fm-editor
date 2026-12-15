@@ -367,13 +367,13 @@ pub static FM27_STEAM_27_2: RecordedBuild = RecordedBuild {
     ..FM27_STEAM_27_1
 };
 
-/// FM27 Steam patch 27.2.1+2536568 (Steam build ID 27314995, 2026-12-16).
+/// FM27 Steam patch 27.2.1+2536568 (Steam build ID 27314995, 2026-12-15).
 ///
-/// No published profile existed on 2026-12-16. The arrays and the three class
-/// addresses come from the editor's own module scan of the live game
-/// (2026-12-16). The date address is the 27.2.0 address moved by the same
-/// 0x1000 as every other address, and it was read on the live game. The struct
-/// layout is the 27.1 one. Fingerprint and PE identity from the installed DLL.
+/// The arrays and the three class addresses come from the editor's own module
+/// scan of the live game (2026-12-16). FMLibreEditor
+/// profiles/fm27/steam-27314995.toml (16b24d9, fetched 2026-12-15) agrees on the
+/// arrays, the date and the PE identity. The struct layout is the 27.1 one.
+/// Fingerprint and PE identity from the installed DLL.
 /// Evidence in docs/fm27/memory-layout.md ("Steam 27.2.1 build").
 pub static FM27_STEAM_27_2_1: RecordedBuild = RecordedBuild {
     schema_name: "FM27_STEAM_27_2_1",
