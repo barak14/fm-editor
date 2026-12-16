@@ -967,9 +967,12 @@ identity timestamp `0x6B1BD113`, SizeOfImage `0x178F4000`, all from the
 installed DLL. Struct layouts are the 27.1 ones (`FM27_1`). Same Spurs save as
 above (13,633 players, 10,304 staff, 17,178 clubs), on Mon 13 Jul 2026.
 
-0.5.2 does not pin this package: every recorded candidate misses, and the module
+0.5.1 does not pin this package: every recorded candidate misses, and the module
 scan opens it read-only. Its gate passed: players 256/256, staff 128/128, clubs
-127/128, contracts 233/233. The arrays and classes below are the scan's.
+127/128, contracts 233/233. The arrays and classes below are the scan's. The
+FMLibreEditor profile `profiles/fm27/gamepass-0.9.2701.0.toml` (commit
+`16b24d9` on its `fm-27-2-1` branch, fetched 2026-12-15) agrees on the arrays,
+the date and the PE identity; it has no class addresses.
 
 | Value | 0.9.2562.0 | 0.9.2701.0 | Evidence |
 |---|---|---|---|

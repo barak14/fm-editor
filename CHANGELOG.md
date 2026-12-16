@@ -2,9 +2,9 @@
 
 ## 0.5.2 (prerelease)
 
-FM27 Steam 27.2.0 and 27.2.1 are recorded, so they attach editable instead of read-only; neither has been checked in game here.
+FM27 27.2.1 is recorded on Steam and Game Pass, and Steam 27.2.0 on Steam, so they attach editable instead of read-only. Game Pass 0.9.2701.0 was checked in game here, including an edit and Undo; the Steam builds were not.
 
-- Record FM27 Game Pass Store package 0.9.2701.0 (27.2.1+2536568), pinned by fingerprint and PE identity. Every module address moved, so 0.5.2 opened it read-only from a module scan. The arrays and classes are the scan's; the date matches FM's screen and advanced with a game day. Checked here on a live save: players, staff, clubs and finances read correctly, and a player attribute edit and its Undo were both confirmed in FM.
+- Record FM27 Game Pass Store package 0.9.2701.0 (27.2.1+2536568), pinned by fingerprint and PE identity. Every module address moved, so 0.5.1 opened it read-only from a module scan. The arrays and classes are the scan's; the FMLibreEditor profile (16b24d9) agrees on the arrays, date and PE identity. The date matches FM's screen and advanced with a game day. Checked here on a live save: players, staff and clubs read correctly, club finances decode, and a player attribute edit and its Undo were both confirmed in FM.
 - Record FM27 Steam 27.2.1+2536568 (build 27314995), pinned by fingerprint and PE identity. Every module address is 0x1000 higher than on 27.2.0, so without the record the build attached read-only. The arrays and the finance, player-coach and human-manager classes are from the editor's module scan of a live save; the FMLibreEditor profile (16b24d9) agrees on the arrays, date and PE identity. Players, staff, clubs, the date and club finance were confirmed read-only on that save, writes were not.
 - Record FM27 Steam 27.2.0+2531741 (build 27154886), pinned by fingerprint and PE identity. Every module address moved on this update. The arrays, date and PE identity are from the published FMLibreEditor profile; the finance, player-coach and human-manager classes are from the editor's RTTI scan of a live save. Players, staff, clubs, contracts and the injury list were confirmed read-only on that save, writes were not.
 
