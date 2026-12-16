@@ -14,8 +14,8 @@ import zipfile
 
 
 TARGETS = {
-    "x86_64-pc-windows-msvc": ("fm-editor.exe", b"MZ"),
-    "x86_64-unknown-linux-gnu": ("fm-editor", b"\x7fELF"),
+    "x86_64-pc-windows-msvc": ("fm-exporter.exe", b"MZ"),
+    "x86_64-unknown-linux-gnu": ("fm-exporter", b"\x7fELF"),
 }
 ROOT_FILES = {"README.md", "LICENSE", "CHANGELOG.md", "AGENTS.md", "ROADMAP.md", "BUILD-INFO.json", "SOURCE.txt"}
 
@@ -44,7 +44,7 @@ def _relative(name: str) -> tuple[str, str]:
     parts = name.rstrip("/").split("/")
     if len(parts) < 2 or any(p in ("", ".", "..") for p in parts) or "\\" in name or ":" in name or "\x00" in name:
         raise ValueError(f"Unsafe portable archive path: {name!r}")
-    if not parts[0].startswith("fm-editor-"):
+    if not parts[0].startswith("fm-exporter-"):
         raise ValueError("Unexpected portable archive root")
     return parts[0], "/".join(parts[1:])
 
@@ -131,7 +131,7 @@ def extract_portable(
         "commit": expected_commit, "profile": "release",
     }.items()):
         raise ValueError("Portable build identity/profile does not match the requested release")
-    source_url = f"https://github.com/barak14/fm-editor/commit/{expected_commit}".encode()
+    source_url = f"https://github.com/simonevazzana/fm-exporter/commit/{expected_commit}".encode()
     if source_url not in entries["SOURCE.txt"][0]:
         raise ValueError("Portable source provenance does not match the requested release")
     if not entries[executable][0].startswith(magic):
@@ -166,7 +166,7 @@ def canonicalize_portable(archive: Path, destination: Path, *, expected_target: 
         raise ValueError("Refusing to overwrite canonical native input")
     if not re.fullmatch(r"[0-9a-f]{64}", expected_executable_sha256):
         raise ValueError("A pinned executable SHA-256 is required")
-    with tempfile.TemporaryDirectory(prefix="fm-editor-canonical-") as temporary:
+    with tempfile.TemporaryDirectory(prefix="fm-exporter-canonical-") as temporary:
         payload = Path(temporary) / "payload"
         info = extract_portable(archive, payload, expected_target=expected_target,
                                 expected_version=expected_version, expected_commit=expected_commit)
@@ -174,10 +174,10 @@ def canonicalize_portable(archive: Path, destination: Path, *, expected_target: 
         if hashlib.sha256((payload / executable).read_bytes()).hexdigest() != expected_executable_sha256:
             raise ValueError("Application executable differs from the pinned release binary")
         source = payload / "SOURCE.txt"
-        old = f"fm-editor-{expected_version}-source-{expected_commit}.tar.gz"
-        source.write_bytes(source.read_bytes().replace(old.encode(), f"fm-editor-{expected_version}-source.tar.gz".encode()))
+        old = f"fm-exporter-{expected_version}-source-{expected_commit}.tar.gz"
+        source.write_bytes(source.read_bytes().replace(old.encode(), f"fm-exporter-{expected_version}-source.tar.gz".encode()))
         label = "windows-x64" if executable.endswith(".exe") else "linux-x64"
-        prefix = f"fm-editor-{expected_version}-{label}"
+        prefix = f"fm-exporter-{expected_version}-{label}"
         destination.parent.mkdir(parents=True, exist_ok=True)
         with destination.open("xb") as stream:
             try:

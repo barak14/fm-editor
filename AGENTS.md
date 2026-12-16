@@ -1,4 +1,4 @@
-# fm-editor — project guidance
+# fm-exporter — project guidance
 
 Real-time `fm.exe` memory editor for FM24/FM26/FM27: Win32 on Windows,
 `process_vm_readv`/`process_vm_writev` against Proton on Linux. The goal is one

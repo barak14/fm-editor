@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Read-only field-research helper for fm-editor.
+"""Read-only field-research helper for fm-exporter.
 
 Talks to a debug editor's fm-debug MCP server (``--mcp-only`` or the GUI) and
 never writes game memory. It replaces ad-hoc probing with repeatable steps:

@@ -1,12 +1,12 @@
-//! Main binary — thin wrapper around `fm_editor::app::FmEditorApp`.
+//! Main binary — thin wrapper around `fm_exporter::app::FmExporterApp`.
 //! All shared code lives in the library crate at `src/lib.rs`.
 
 // Suppress the console window in release builds. Debug builds keep it so
 // panics and stderr remain visible in the terminal.
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
-use fm_editor::app::FmEditorApp;
-use fm_editor::settings::AppSettings;
+use fm_exporter::app::FmExporterApp;
+use fm_exporter::settings::AppSettings;
 
 fn main() -> eframe::Result {
     // Debug-only: start the MCP server before the GUI event loop so early
@@ -56,21 +56,21 @@ fn main() -> eframe::Result {
             .unwrap_or(7799);
         if mcp_only {
             eprintln!("Read-only fm-debug on 127.0.0.1:{port}; GUI disabled");
-            if let Err(error) = fm_editor::debug::run_read_only(port) {
+            if let Err(error) = fm_exporter::debug::run_read_only(port) {
                 eprintln!("Read-only fm-debug failed: {error}");
                 std::process::exit(1);
             }
             return Ok(());
         }
-        let log = fm_editor::debug::new_log();
-        let state = fm_editor::debug::start(log, port);
+        let log = fm_exporter::debug::new_log();
+        let state = fm_exporter::debug::start(log, port);
 
         // Route panics through the MCP log buffer so `read_logs` captures them.
         // Keeps the default hook as fallback (still writes to stderr / log file).
         let panic_log = state.log.clone();
         let prev_hook = std::panic::take_hook();
         std::panic::set_hook(Box::new(move |info| {
-            fm_editor::debug::log_push(&panic_log, "PANIC", info.to_string());
+            fm_exporter::debug::log_push(&panic_log, "PANIC", info.to_string());
             prev_hook(info);
         }));
 
@@ -78,8 +78,8 @@ fn main() -> eframe::Result {
     };
 
     let title = match branch.as_deref() {
-        Some(b) => format!("FM Editor [{b}]"),
-        None => "FM Editor".to_string(),
+        Some(b) => format!("FM Exporter [{b}]"),
+        None => "FM Exporter".to_string(),
     };
 
     let settings = AppSettings::load();
@@ -91,10 +91,10 @@ fn main() -> eframe::Result {
         ..Default::default()
     };
     eframe::run_native(
-        "FM Editor",
+        "FM Exporter",
         options,
         Box::new(move |cc| {
-            let app = FmEditorApp::new(cc)
+            let app = FmExporterApp::new(cc)
                 .with_branch(branch)
                 .with_policy_trial(args.iter().any(|a| a == "--enable-policy-trial"));
             #[cfg(debug_assertions)]

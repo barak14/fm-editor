@@ -45,7 +45,7 @@ def load_manifest(tag: str, version: str) -> dict:
         raise ValueError("Invalid release manifest identity, build run or targets")
     for target, (suffix, _) in TARGETS.items():
         pin = targets[target]
-        if not isinstance(pin, dict) or pin.get("canonical_name") != f"fm-editor-{version}-{suffix}":
+        if not isinstance(pin, dict) or pin.get("canonical_name") != f"fm-exporter-{version}-{suffix}":
             raise ValueError("Invalid release manifest canonical name")
         for field in ("archive_sha256", "executable_sha256", "canonical_sha256"):
             if not isinstance(pin.get(field), str) or not re.fullmatch(r"[0-9a-f]{64}", pin[field]):
@@ -83,11 +83,11 @@ def fetch(tag: str, repository: str, output: Path) -> dict:
             wrapper.mkdir()
             try:
                 gh("run", "download", run, "--repo", repository,
-                   "--name", f"fm-editor-{target}", "--dir", str(wrapper))
+                   "--name", f"fm-exporter-{target}", "--dir", str(wrapper))
             except subprocess.CalledProcessError as error:
                 raise ValueError(f"Pinned CI artifact for {target} is unavailable or expired. {OFFLINE_HELP}") from error
-            raw_name = f"fm-editor-{version}-{target}-{commit}{extension}"
-            source_name = f"fm-editor-{version}-source-{commit}.tar.gz"
+            raw_name = f"fm-exporter-{version}-{target}-{commit}{extension}"
+            source_name = f"fm-exporter-{version}-source-{commit}.tar.gz"
             required = {raw_name, source_name, "SHA256SUMS"}
             if {path.name for path in wrapper.iterdir()} != required or any(
                     path.is_symlink() or not path.is_file() for path in wrapper.iterdir()):

@@ -35,7 +35,7 @@ also disabled on Linux/Proton. Neither compatibility checks nor localhost bindin
 were relaxed.
 
 The baseline was clean at `23b94fbada6d4acb860d72dfcdd5ab776e90f827`, origin
-`git@github.com:barak14/fm-editor.git`. Investigation and implementation use a
+`git@github.com:simonevazzana/fm-exporter.git`. Investigation and implementation use a
 separate feature worktree. No game update, speculative discovery write, save-file
 parser, contract copying, Steam achievement or editor-history manipulation was used.
 
@@ -240,8 +240,8 @@ hash changed must not be treated as untouched. Keep FM paused.
 Build/run from the checkout:
 
 ```powershell
-cargo build --bin fm-editor
-.\target\debug\fm-editor.exe --mcp-port 7885 --enable-policy-trial
+cargo build --bin fm-exporter
+.\target\debug\fm-exporter.exe --mcp-port 7885 --enable-policy-trial
 ```
 
 Choose an unused local port. In **Clubs**, select the actual managed club by
@@ -273,7 +273,7 @@ the recovery path. Current-contract conversion remains disabled throughout.
 Debug builds also support a GUI-free server with no write bridge:
 
 ```powershell
-.\target\debug\fm-editor.exe --mcp-only --mcp-port 7884
+.\target\debug\fm-exporter.exe --mcp-only --mcp-port 7884
 .\Tools\inspect-contract.ps1 -Uid 2000144100 -Port 7884
 ```
 

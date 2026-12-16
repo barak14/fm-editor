@@ -33,9 +33,9 @@ class ArchStagingTests(unittest.TestCase):
         self.root = self.directory / "repo"
         (self.root / "packaging/arch").mkdir(parents=True)
         (self.root / "packaging/assets").mkdir(parents=True)
-        for name in ("PKGBUILD", "fm-editor.desktop"):
+        for name in ("PKGBUILD", "fm-exporter.desktop"):
             shutil.copyfile(ROOT / "packaging/arch" / name, self.root / "packaging/arch" / name)
-        shutil.copyfile(ROOT / "packaging/assets/fm-editor.svg", self.root / "packaging/assets/fm-editor.svg")
+        shutil.copyfile(ROOT / "packaging/assets/fm-exporter.svg", self.root / "packaging/assets/fm-exporter.svg")
         self.recipe = (ROOT / "packaging/arch/PKGBUILD").read_text(encoding="utf-8")
         self.archive = self.directory / "local-release.tar"
         self.checksums = self.directory / "SHA256SUMS"
@@ -44,8 +44,8 @@ class ArchStagingTests(unittest.TestCase):
         self.files = {name: f"Fixture {name}\n".encode() for name in (
             "README.md", "LICENSE", "CHANGELOG.md", "AGENTS.md", "ROADMAP.md")}
         self.files.update({
-            "fm-editor": b"\x7fELFfixture",
-            "SOURCE.txt": f"Corresponding source for this release: https://github.com/barak14/fm-editor/commit/{COMMIT}\n".encode(),
+            "fm-exporter": b"\x7fELFfixture",
+            "SOURCE.txt": f"Corresponding source for this release: https://github.com/simonevazzana/fm-exporter/commit/{COMMIT}\n".encode(),
             "docs/guide.md": b"guide\n",
             "docs/screenshots/example.png": b"image fixture",
         })
@@ -59,7 +59,7 @@ class ArchStagingTests(unittest.TestCase):
         with tarfile.open(self.archive, "w:", format=tarfile.USTAR_FORMAT) as stream:
             for name, data in files.items():
                 entry = tarfile.TarInfo(f"{root or arch.ARCHIVE_ROOT}/{name}")
-                entry.mode = 0o755 if name == "fm-editor" else 0o644
+                entry.mode = 0o755 if name == "fm-exporter" else 0o644
                 entry.size = len(data)
                 stream.addfile(entry, io.BytesIO(data))
         self.digest = hashlib.sha256(self.archive.read_bytes()).hexdigest()
@@ -103,7 +103,7 @@ class ArchStagingTests(unittest.TestCase):
     def test_stages_only_recipe_sources_and_original_archive(self):
         self.assertEqual(self.stage_fixture(), self.output)
         self.assertEqual({p.name for p in self.output.iterdir()}, {
-            "PKGBUILD", "fm-editor.desktop", "fm-editor.svg", arch.ARCHIVE_NAME})
+            "PKGBUILD", "fm-exporter.desktop", "fm-exporter.svg", arch.ARCHIVE_NAME})
         self.assertEqual((self.output / arch.ARCHIVE_NAME).read_bytes(), self.archive.read_bytes())
         self.assertIn(self.digest, (self.output / "PKGBUILD").read_text())
 
@@ -140,7 +140,7 @@ class ArchStagingTests(unittest.TestCase):
         self.assert_rejected(self.stage_fixture, "source (identity|provenance)")
 
     def test_archive_root_must_match_recipe(self):
-        self.write_archive(root="fm-editor-wrong-root")
+        self.write_archive(root="fm-exporter-wrong-root")
         self.assert_rejected(self.stage_fixture, "Archive root")
 
     def test_unsafe_paths_and_unexpected_files_are_rejected(self):
@@ -156,10 +156,10 @@ class ArchStagingTests(unittest.TestCase):
         self.assert_rejected(self.stage_fixture, "documentation tree")
 
     def test_local_source_and_recipe_pins_are_verified(self):
-        desktop = self.root / "packaging/arch/fm-editor.desktop"
+        desktop = self.root / "packaging/arch/fm-exporter.desktop"
         desktop.write_bytes(b"changed")
         self.assert_rejected(self.stage_fixture, "Local source SHA-256")
-        shutil.copyfile(ROOT / "packaging/arch/fm-editor.desktop", desktop)
+        shutil.copyfile(ROOT / "packaging/arch/fm-exporter.desktop", desktop)
         self.recipe = self.recipe.replace(arch.ICON_SHA256, "0" * 64)
         self.assert_rejected(self.stage_fixture, "checksum pins")
 
@@ -199,23 +199,23 @@ class ArchRecipeTests(unittest.TestCase):
         return re.findall(r"'([^']*)'", re.search(rf"^{name}=\((.*?)\)$", self.recipe, re.M | re.S)[1])
 
     def test_identity_dependencies_and_prebuilt_options(self):
-        for assignment in ("pkgname=fm-editor-bin", f"pkgver={arch.VERSION}", "pkgrel=1"):
+        for assignment in ("pkgname=fm-exporter-bin", f"pkgver={arch.VERSION}", "pkgrel=1"):
             self.assertIn(assignment, self.recipe)
         self.assertEqual(self.array("arch"), ["x86_64"])
         self.assertEqual(self.array("depends"), ["glibc", "gcc-libs", "libglvnd", "libx11", "libxcursor",
                          "libxrandr", "libxi", "libxkbcommon", "libxkbcommon-x11", "wayland", "hicolor-icon-theme"])
         self.assertEqual(self.array("license"), ["GPL-3.0-or-later"])
         self.assertEqual(self.array("options"), ["!strip", "!debug"])
-        self.assertEqual(self.array("provides"), ["fm-editor"])
-        self.assertEqual(self.array("conflicts"), ["fm-editor"])
+        self.assertEqual(self.array("provides"), ["fm-exporter"])
+        self.assertEqual(self.array("conflicts"), ["fm-exporter"])
         self.assertEqual([value.split(":")[0] for value in self.array("optdepends")], ["xdg-desktop-portal", "libcap"])
 
     def test_fixed_source_pins(self):
         self.assertEqual(self.array("sha256sums"), [arch.ARCHIVE_SHA256, arch.DESKTOP_SHA256, arch.ICON_SHA256])
-        for path, digest in (("packaging/arch/fm-editor.desktop", arch.DESKTOP_SHA256),
-                             ("packaging/assets/fm-editor.svg", arch.ICON_SHA256)):
+        for path, digest in (("packaging/arch/fm-exporter.desktop", arch.DESKTOP_SHA256),
+                             ("packaging/assets/fm-exporter.svg", arch.ICON_SHA256)):
             self.assertEqual(hashlib.sha256((ROOT / path).read_bytes()).hexdigest(), digest)
-        self.assertIn('source=("fm-editor-${pkgver}-linux-input.tar"', self.recipe)
+        self.assertIn('source=("fm-exporter-${pkgver}-linux-input.tar"', self.recipe)
         self.assertNotIn("https://", self.recipe.split("sha256sums")[0].split("source=")[1])
         self.assertNotIn("SKIP", self.recipe)
 
@@ -226,13 +226,13 @@ class ArchRecipeTests(unittest.TestCase):
         self.assertFalse(list((ROOT / "packaging/arch").glob("*.install")))
 
     def test_install_tree_and_desktop(self):
-        for text in ("/usr/bin/fm-editor", "/usr/share/applications/fm-editor.desktop",
-                     "/usr/share/icons/hicolor/scalable/apps/fm-editor.svg", "/usr/share/doc/${pkgname}",
+        for text in ("/usr/bin/fm-exporter", "/usr/share/applications/fm-exporter.desktop",
+                     "/usr/share/icons/hicolor/scalable/apps/fm-exporter.svg", "/usr/share/doc/${pkgname}",
                      "/usr/share/licenses/${pkgname}/LICENSE", 'cp -a "${payload}/docs" "${docdir}/docs"',
                      "README.md,CHANGELOG.md,AGENTS.md,ROADMAP.md,BUILD-INFO.json,SOURCE.txt,LICENSE"):
             self.assertIn(text, self.recipe)
-        desktop = (ROOT / "packaging/arch/fm-editor.desktop").read_text(encoding="utf-8")
-        for line in ("Type=Application", "Exec=fm-editor", "Icon=fm-editor", "Terminal=false"):
+        desktop = (ROOT / "packaging/arch/fm-exporter.desktop").read_text(encoding="utf-8")
+        for line in ("Type=Application", "Exec=fm-exporter", "Icon=fm-exporter", "Terminal=false"):
             self.assertIn(line, desktop.splitlines())
 
     def test_pinned_files_remain_lf_under_windows_style_checkout(self):
@@ -242,7 +242,7 @@ class ArchRecipeTests(unittest.TestCase):
             env.update({"GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1"})
             def git(*args):
                 return subprocess.run(["git", *args], cwd=root, env=env, check=True, capture_output=True)
-            files = ["packaging/arch/fm-editor.desktop", "packaging/assets/fm-editor.svg"]
+            files = ["packaging/arch/fm-exporter.desktop", "packaging/assets/fm-exporter.svg"]
             shutil.copyfile(ROOT / ".gitattributes", root / ".gitattributes")
             for name in files:
                 destination = root / name

@@ -6,18 +6,18 @@ change game/system permissions. Its token has read-only repository permissions.
 
 ## Download a test build
 
-1. Open [Actions](https://github.com/barak14/fm-editor/actions), choose **Build and
+1. Open [Actions](https://github.com/simonevazzana/fm-exporter/actions), choose **Build and
    package**, and select a successful run for the intended branch and commit.
-2. Download `fm-editor-x86_64-pc-windows-msvc` for Windows or
-   `fm-editor-x86_64-unknown-linux-gnu` for Linux. GitHub requires a signed-in account
+2. Download `fm-exporter-x86_64-pc-windows-msvc` for Windows or
+   `fm-exporter-x86_64-unknown-linux-gnu` for Linux. GitHub requires a signed-in account
    to download Actions artifacts, which expire after 14 days.
 3. Extract the downloaded artifact wrapper. It contains a Windows ZIP or Linux
    tar.gz, a matching source tar.gz, and `SHA256SUMS`. Verify the checksums, then
-   extract the platform archive and run `fm-editor.exe` or `./fm-editor` inside it.
+   extract the platform archive and run `fm-exporter.exe` or `./fm-exporter` inside it.
 
 The separate **Native packages** workflow wraps the same verified application
-binaries using pinned successful CI inputs. Its artifacts are `fm-editor-windows-installer`,
-`fm-editor-arch-package` and `native-packaging-source`. See
+binaries using pinned successful CI inputs. Its artifacts are `fm-exporter-windows-installer`,
+`fm-exporter-arch-package` and `native-packaging-source`. See
 [native installation/build instructions](native-packages.md). It neither moves
 the application tag nor publishes a release; install/remove tests run only in
 hosted runners or ephemeral containers, not on a user's machine.
@@ -73,7 +73,7 @@ work. The optional installer is built by the separate Native packages workflow.
 The Linux artifact uses an Ubuntu 22.04 baseline (glibc 2.35); it is not a fully
 static or universal Linux package. It needs a desktop session and the system's
 X11/Wayland/OpenGL libraries and drivers, including `libxkbcommon-x11.so.0`
-(`libxkbcommon-x11-0` on Ubuntu) for the X11 backend. Check `ldd ./fm-editor`
+(`libxkbcommon-x11-0` on Ubuntu) for the X11 backend. Check `ldd ./fm-exporter`
 and startup logs after extraction: dynamically loaded libraries do not all appear
 in `ldd` output. See [Linux/Proton setup](../README.md#linux--proton) for FM process
 memory permissions; the archive does not grant capabilities or relax ptrace rules.
@@ -90,7 +90,7 @@ Use a clean committed checkout and Python 3.10 or newer:
 python3 -m unittest discover -s Tools/tests -p 'test_*.py' -v
 cargo check --locked --all-targets
 cargo test --locked
-cargo build --release --locked --bin fm-editor --target x86_64-unknown-linux-gnu
+cargo build --release --locked --bin fm-exporter --target x86_64-unknown-linux-gnu
 python3 Tools/package-release.py --target x86_64-unknown-linux-gnu --output-dir dist
 ```
 

@@ -97,7 +97,7 @@ fi
 
 # Step 4: Build gate — `cargo build` in the worktree.
 echo "Running cargo build in worktree..."
-if ! cargo build --manifest-path "$WORKTREE_PATH/Cargo.toml" --bin fm-editor 2>&1 | tail -5; then
+if ! cargo build --manifest-path "$WORKTREE_PATH/Cargo.toml" --bin fm-exporter 2>&1 | tail -5; then
   echo "" >&2
   echo "=== BUILD FAILED — aborting ===" >&2
   echo "Fix the build in $WORKTREE_PATH and re-run this script." >&2
@@ -142,7 +142,7 @@ echo ""
 # but break against main if (e.g.) main renamed a function the branch
 # was calling.
 echo "Re-running cargo build after rebase..."
-if ! cargo build --manifest-path "$WORKTREE_PATH/Cargo.toml" --bin fm-editor 2>&1 | tail -5; then
+if ! cargo build --manifest-path "$WORKTREE_PATH/Cargo.toml" --bin fm-exporter 2>&1 | tail -5; then
   echo "" >&2
   echo "=== POST-REBASE BUILD FAILED ===" >&2
   echo "" >&2

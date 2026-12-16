@@ -10,7 +10,7 @@
 //! from that process's module addresses and release layout so the dump still
 //! works when a future version bump shifts them.
 
-use fm_editor::process::FmProcess;
+use fm_exporter::process::FmProcess;
 
 /// How many bytes to dump from the manager struct. Standard staff is 576, but
 /// if fields live outside that we want to see them too.

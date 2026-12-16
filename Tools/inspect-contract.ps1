@@ -43,7 +43,7 @@ function Invoke-ContractReadTool($Name, $Arguments) {
 
 $null = Invoke-ContractRpc 'initialize' @{
     protocolVersion = '2025-06-18'; capabilities = @{}
-    clientInfo = @{name = 'fm-editor-contract-inspection'; version = '1'}
+    clientInfo = @{name = 'fm-exporter-contract-inspection'; version = '1'}
 }
 $null = Invoke-RestMethod -Uri $endpoint -Method Post -ContentType 'application/json' `
     -Body '{"jsonrpc":"2.0","method":"notifications/initialized"}' -TimeoutSec 30

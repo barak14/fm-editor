@@ -1,9 +1,9 @@
 [Desktop Entry]
 Type=Application
-Name=FM Editor
+Name=FM Exporter
 Comment=Real-time memory editor for Football Manager
-Exec=fm-editor
-Icon=fm-editor
+Exec=fm-exporter
+Icon=fm-exporter
 Terminal=false
 Categories=Game;
 StartupNotify=true

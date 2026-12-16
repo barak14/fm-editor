@@ -1,4 +1,4 @@
-# fm-editor
+# fm-exporter
 
 A real-time memory editor for **Football Manager 24, 26 and 27**. It attaches to a running
 `fm.exe`, finds every player, staff member and club in the loaded save, and lets you browse
@@ -7,7 +7,7 @@ and edit them while the game runs. Every write goes through an undo stack.
 It runs natively on **Windows** and on **Linux**, where it attaches to FM running under
 Steam's Proton.
 
-> **Back up your save before editing.** fm-editor writes directly into the game's memory.
+> **Back up your save before editing.** fm-exporter writes directly into the game's memory.
 > Edits become part of the save once FM saves the game. Use it on offline, single-player
 > saves only.
 
@@ -112,8 +112,8 @@ report it with the detection log below.
 For identification failures, include the [game-detection log](docs/development.md#release-identification-diagnostics)
 in your bug report. It records the candidate PID, actual module paths, PE product
 and file versions, discovery/resource errors and the selection result. Windows:
-`%LOCALAPPDATA%\fm-editor\logs\game-detection.log`; Linux:
-`~/.local/share/fm-editor/logs/game-detection.log` (or under `XDG_DATA_HOME`).
+`%LOCALAPPDATA%\fm-exporter\logs\game-detection.log`; Linux:
+`~/.local/share/fm-exporter/logs/game-detection.log` (or under `XDG_DATA_HOME`).
 Review paths for personal information before sharing. Repeated identical reports
 are suppressed and the log rotates with one backup to keep its size bounded.
 
@@ -124,7 +124,7 @@ its own schema.
 
 ## Test-build downloads
 
-The **Build and package** workflow in [GitHub Actions](https://github.com/barak14/fm-editor/actions)
+The **Build and package** workflow in [GitHub Actions](https://github.com/simonevazzana/fm-exporter/actions)
 builds Windows x86-64 ZIP and Linux x86-64 tar.gz test packages, with matching source
 archives and SHA-256 checksums. Select a successful run for the intended commit and
 download its platform artifact (GitHub sign-in required; artifacts expire after 14 days).
@@ -135,7 +135,7 @@ for extraction, Linux requirements, verification limits and the public-release c
 ### Native installation
 
 The [native package guide](docs/native-packages.md) covers the per-user Windows
-installer and the Arch/CachyOS `fm-editor-bin` package, with Start Menu/desktop
+installer and the Arch/CachyOS `fm-exporter-bin` package, with Start Menu/desktop
 integration and uninstall instructions. They wrap the same tested application
 binaries as the portable downloads; no automatic memory-access privilege changes
 are made. Native packages remain unsigned and the release remains a preview.
@@ -146,7 +146,7 @@ Requires a recent stable Rust toolchain (edition 2024).
 
 ```bash
 cargo build --release
-./target/release/fm-editor
+./target/release/fm-exporter
 ```
 
 Debug builds (`cargo build`) also start the fm-debug MCP server described below.
@@ -164,13 +164,13 @@ sudo sysctl kernel.yama.ptrace_scope=0
 or grant the binary the capability (re-apply after every rebuild):
 
 ```bash
-sudo setcap cap_sys_ptrace+ep target/release/fm-editor
+sudo setcap cap_sys_ptrace+ep target/release/fm-exporter
 ```
 
 ## Usage
 
 1. Start Football Manager and load a save.
-2. Start fm-editor. It attaches automatically and loads the save's players, staff and clubs.
+2. Start fm-exporter. It attaches automatically and loads the save's players, staff and clubs.
 3. Search for a player, staff member or club and open it. Edit a value; press Enter or click
    away to apply it. **Undo** reverts edits one at a time.
 4. Continue in FM. Some changes show at once; others appear after the game advances a day.
@@ -186,7 +186,7 @@ read-only tools — `search_entities`, `dump_struct`, `probe_range`, `probe_poin
 new fields are mapped. [`.mcp.json`](.mcp.json) is an example client configuration.
 
 For diagnostics without an editor window, a debug build also supports
-`fm-editor --mcp-only --mcp-port 7884` (`fm-editor.exe` on Windows). This mode
+`fm-exporter --mcp-only --mcp-port 7884` (`fm-exporter.exe` on Windows). This mode
 starts the existing read-only server without the GUI or write bridge. See the
 [FM27 contract investigation](docs/fm27/contract-type-investigation.md) for bounded
 contract snapshots, Windows usage and current verification limits.

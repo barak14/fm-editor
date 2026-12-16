@@ -2,7 +2,7 @@
 //!
 //! Release builds on Windows have no visible console, so detection reports
 //! written only to stderr are lost. Each distinct report is appended as one
-//! JSON line to `<local data dir>/fm-editor/logs/game-detection.log` and also
+//! JSON line to `<local data dir>/fm-exporter/logs/game-detection.log` and also
 //! printed to stderr. Auto-connect polls every few seconds, so identical repeat
 //! reports for the same PID are suppressed; a changed report is logged again.
 //!
@@ -63,7 +63,7 @@ static DEDUP: Mutex<Dedup> = Mutex::new(Dedup {
 });
 
 fn default_log_dir() -> Option<PathBuf> {
-    dirs::data_local_dir().map(|dir| dir.join("fm-editor").join("logs"))
+    dirs::data_local_dir().map(|dir| dir.join("fm-exporter").join("logs"))
 }
 
 /// Records a detection report for `pid`: printed to stderr and appended to the
@@ -77,15 +77,15 @@ pub(super) fn record(pid: u32, report: &str) {
     if !dedup.observe(pid, &report) {
         return;
     }
-    eprintln!("[fm-editor] game detection (pid {pid}):\n{report}");
+    eprintln!("[fm-exporter] game detection (pid {pid}):\n{report}");
     let Some(dir) = default_log_dir() else {
-        eprintln!("[fm-editor] warning: game detection report not saved: no local data directory");
+        eprintln!("[fm-exporter] warning: game detection report not saved: no local data directory");
         dedup.forget(pid);
         return;
     };
     if let Err(err) = append_record(&dir, pid, &report, unix_now()) {
         eprintln!(
-            "[fm-editor] warning: could not write game detection log in {}: {err}",
+            "[fm-exporter] warning: could not write game detection log in {}: {err}",
             dir.display()
         );
         // Not persisted: let the next poll retry instead of deduplicating it.
@@ -187,7 +187,7 @@ mod tests {
         static COUNTER: AtomicU32 = AtomicU32::new(0);
         let n = COUNTER.fetch_add(1, Ordering::Relaxed);
         let dir = std::env::temp_dir().join(format!(
-            "fm-editor-detection-log-{tag}-{}-{n}",
+            "fm-exporter-detection-log-{tag}-{}-{n}",
             std::process::id()
         ));
         let _ = fs::remove_dir_all(&dir);

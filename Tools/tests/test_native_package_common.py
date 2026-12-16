@@ -32,10 +32,10 @@ class NativeInputTests(unittest.TestCase):
         info = {"version": VERSION, "target": target, "commit": COMMIT, "profile": "release"}
         entries = {name: (f"Document {name}\n".encode(), 0o644) for name in common.ROOT_FILES}
         entries.update({"BUILD-INFO.json": (json.dumps(info).encode(), 0o644), executable: (magic + b" fixture", 0o755), "docs/guide.md": (b"guide", 0o644)})
-        entries["SOURCE.txt"] = (f"Source: https://github.com/barak14/fm-editor/commit/{COMMIT}\n".encode(), 0o644)
+        entries["SOURCE.txt"] = (f"Source: https://github.com/simonevazzana/fm-exporter/commit/{COMMIT}\n".encode(), 0o644)
         if update:
             update(entries)
-        rows = [(f"fm-editor-{VERSION}/" + name, value) for name, value in entries.items()]
+        rows = [(f"fm-exporter-{VERSION}/" + name, value) for name, value in entries.items()]
         rows.extend(additional or [])
         path = self.root / ("portable.zip" if target == WINDOWS else "portable.tar.gz")
         if target == WINDOWS:
@@ -99,7 +99,7 @@ class NativeInputTests(unittest.TestCase):
         self.assertFalse(self.destination.exists())
 
     def test_paths_duplicates_private_files_and_case_collisions(self):
-        for name in ["fm-editor-0.1.0/../escape", "/absolute/escape", "fm-editor-0.1.0/docs/a:b", "fm-editor-0.1.0/docs\\escape", "fm-editor-0.1.0/.mcp.json", "fm-editor-0.1.0/fm-editor", "fm-editor-0.1.0/docs/GUIDE.md", "other-root/docs/other"]:
+        for name in ["fm-exporter-0.1.0/../escape", "/absolute/escape", "fm-exporter-0.1.0/docs/a:b", "fm-exporter-0.1.0/docs\\escape", "fm-exporter-0.1.0/.mcp.json", "fm-exporter-0.1.0/fm-exporter", "fm-exporter-0.1.0/docs/GUIDE.md", "other-root/docs/other"]:
             path, _, _ = self.fixture(additional=[(name, (b"bad", 0o644))])
             with self.assertRaises(ValueError, msg=name):
                 self.extract(path)
@@ -108,7 +108,7 @@ class NativeInputTests(unittest.TestCase):
     def test_links_rejected_in_each_format(self):
         path, _, _ = self.fixture()
         with tarfile.open(path, "w:gz") as archive:
-            link = tarfile.TarInfo("fm-editor-0.1.0/docs/link")
+            link = tarfile.TarInfo("fm-exporter-0.1.0/docs/link")
             link.type = tarfile.SYMTYPE
             link.linkname = "../../outside"
             archive.addfile(link)
@@ -116,7 +116,7 @@ class NativeInputTests(unittest.TestCase):
             self.extract(path)
         path, _, _ = self.fixture(WINDOWS)
         with zipfile.ZipFile(path, "a") as archive:
-            link = zipfile.ZipInfo("fm-editor-0.1.0/docs/link")
+            link = zipfile.ZipInfo("fm-exporter-0.1.0/docs/link")
             link.create_system = 3
             link.external_attr = (stat.S_IFLNK | 0o777) << 16
             archive.writestr(link, "../../outside")
@@ -124,7 +124,7 @@ class NativeInputTests(unittest.TestCase):
             self.extract(path, WINDOWS)
 
     def test_bad_executable_mode_magic_and_missing_file(self):
-        for alteration in [lambda e: e.__setitem__("fm-editor", (b"\x7fELF", 0o644)), lambda e: e.__setitem__("fm-editor", (b"wrong", 0o755)), lambda e: e.__setitem__("fm-editor", (b"\x7fELF", 0o4755)), lambda e: e.pop("LICENSE")]:
+        for alteration in [lambda e: e.__setitem__("fm-exporter", (b"\x7fELF", 0o644)), lambda e: e.__setitem__("fm-exporter", (b"wrong", 0o755)), lambda e: e.__setitem__("fm-exporter", (b"\x7fELF", 0o4755)), lambda e: e.pop("LICENSE")]:
             path, _, _ = self.fixture(update=alteration)
             with self.assertRaises(ValueError):
                 self.extract(path)
@@ -153,7 +153,7 @@ class CanonicalInputTests(unittest.TestCase):
     def test_canonical_inputs_preserve_executable_and_are_deterministic(self):
         for target in (WINDOWS, LINUX):
             executable, _ = common.TARGETS[target]
-            source = f"Source: https://github.com/barak14/fm-editor/commit/{COMMIT}\nArchive: fm-editor-{VERSION}-source-{COMMIT}.tar.gz\n".encode()
+            source = f"Source: https://github.com/simonevazzana/fm-exporter/commit/{COMMIT}\nArchive: fm-exporter-{VERSION}-source-{COMMIT}.tar.gz\n".encode()
             raw, _, entries = self.fixture(target, update=lambda e: e.__setitem__("SOURCE.txt", (source, 0o644)))
             digest = hashlib.sha256(entries[executable][0]).hexdigest()
             outputs = [self.root / f"{target}-{i}" for i in range(2)]
@@ -162,7 +162,7 @@ class CanonicalInputTests(unittest.TestCase):
                     expected_version=VERSION, expected_commit=COMMIT, expected_executable_sha256=digest)
                 actual = common._entries(output, target)
                 self.assertEqual(actual[executable][0], entries[executable][0])
-                self.assertIn(f"fm-editor-{VERSION}-source.tar.gz".encode(), actual["SOURCE.txt"][0])
+                self.assertIn(f"fm-exporter-{VERSION}-source.tar.gz".encode(), actual["SOURCE.txt"][0])
                 self.assertNotIn(f"source-{COMMIT}".encode(), actual["SOURCE.txt"][0])
                 self.assertEqual(json.loads(actual["BUILD-INFO.json"][0])["commit"], COMMIT)
             self.assertEqual(outputs[0].read_bytes(), outputs[1].read_bytes())

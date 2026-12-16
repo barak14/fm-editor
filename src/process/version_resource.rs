@@ -125,7 +125,7 @@ mod tests {
         fn new(bytes: &[u8]) -> Self {
             static N: AtomicUsize = AtomicUsize::new(0);
             let path = std::env::temp_dir().join(format!(
-                "fm-editor-version-resource-{}-{}.bin",
+                "fm-exporter-version-resource-{}-{}.bin",
                 std::process::id(),
                 N.fetch_add(1, Ordering::Relaxed)
             ));
@@ -322,7 +322,7 @@ mod tests {
     #[test]
     fn missing_file_is_error() {
         let path = std::env::temp_dir().join(format!(
-            "fm-editor-version-resource-missing-{}.exe",
+            "fm-exporter-version-resource-missing-{}.exe",
             std::process::id()
         ));
         let err = read(path.to_str().unwrap()).unwrap_err();

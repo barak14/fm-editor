@@ -1215,7 +1215,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "fm-editor"
+name = "fm-exporter"
 version = "0.5.2"
 dependencies = [
  "axum",

@@ -1,4 +1,4 @@
-# fm-editor — Memory Layout Notes
+# fm-exporter — Memory Layout Notes
 
 This file holds the reverse-engineering context that **isn't** in `src/fields/`.
 

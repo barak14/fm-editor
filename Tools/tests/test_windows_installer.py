@@ -36,15 +36,15 @@ class WindowsInstallerTests(unittest.TestCase):
         self.iscc.parent.mkdir()
         self.iscc.write_bytes(b"fake compiler")
         self.output_dir = self.root / "output space"
-        self.output = self.output_dir / "fm-editor-0.1.0-windows-x64-setup.exe"
+        self.output = self.output_dir / "fm-exporter-0.1.0-windows-x64-setup.exe"
         self.entries = {name: f"fixture {name}\n".encode() for name in (
             "README.md", "LICENSE", "CHANGELOG.md", "AGENTS.md", "ROADMAP.md",
             "docs/ui-guide.md", "docs/nested/image.png")}
         self.entries.update({
-            "fm-editor.exe": b"MZ fixture application",
+            "fm-exporter.exe": b"MZ fixture application",
             "BUILD-INFO.json": json.dumps({"version": VERSION, "target": windows.TARGET,
                                             "commit": COMMIT, "profile": "release"}).encode(),
-            "SOURCE.txt": f"https://github.com/barak14/fm-editor/commit/{COMMIT}\n".encode(),
+            "SOURCE.txt": f"https://github.com/simonevazzana/fm-exporter/commit/{COMMIT}\n".encode(),
         })
         self.write_archive()
         self.manifest_dir = self.root / "release manifests"
@@ -58,14 +58,14 @@ class WindowsInstallerTests(unittest.TestCase):
     def write_manifest(self):
         manifest = {"version": VERSION, "commit": COMMIT, "targets": {windows.TARGET: {
             "canonical_sha256": hashlib.sha256(self.archive.read_bytes()).hexdigest(),
-            "executable_sha256": hashlib.sha256(self.entries["fm-editor.exe"]).hexdigest(),
+            "executable_sha256": hashlib.sha256(self.entries["fm-exporter.exe"]).hexdigest(),
         }}}
         (self.manifest_dir / f"v{VERSION}.json").write_text(json.dumps(manifest), encoding="utf-8")
 
     def write_archive(self):
         with zipfile.ZipFile(self.archive, "w") as archive:
             for name, data in self.entries.items():
-                archive.writestr(f"fm-editor-{VERSION}-{windows.TARGET}-{COMMIT}/{name}", data)
+                archive.writestr(f"fm-exporter-{VERSION}-{windows.TARGET}-{COMMIT}/{name}", data)
         self.checksums.write_text(
             f"{hashlib.sha256(self.archive.read_bytes()).hexdigest()}  {self.archive.name}\n",
             encoding="utf-8")
@@ -141,7 +141,7 @@ class WindowsInstallerTests(unittest.TestCase):
         self.assertTrue(all(not path.exists() for path in self.stages))
 
     def test_modified_executable_and_updated_sidecar_rejected_by_release_pin(self):
-        self.entries["fm-editor.exe"] = b"MZ modified executable"
+        self.entries["fm-exporter.exe"] = b"MZ modified executable"
         self.write_archive()
         with self.assertRaisesRegex(ValueError, "verified source-bundle native input"):
             self.package()
@@ -169,7 +169,7 @@ class WindowsInstallerTests(unittest.TestCase):
         mutations = [
             ("BUILD-INFO.json", b"{}"),
             ("BUILD-INFO.json", b"invalid json"),
-            ("fm-editor.exe", b"ELF"),
+            ("fm-exporter.exe", b"ELF"),
             ("../outside", b"unsafe"),
             ("opengl32.dll", b"unwanted Mesa"),
         ]
@@ -238,20 +238,20 @@ class WindowsInstallerTests(unittest.TestCase):
         script = windows.SCRIPT.read_text(encoding="utf-8")
         lines = [line.strip() for line in script.splitlines() if not line.startswith(";")]
         for directive in (
-            "PrivilegesRequired=lowest", "DefaultDirName={localappdata}\\Programs\\FM Editor",
+            "PrivilegesRequired=lowest", "DefaultDirName={localappdata}\\Programs\\FM Exporter",
             "ArchitecturesAllowed=x64compatible", "ArchitecturesInstallIn64BitMode=x64compatible",
             "AppVersion={#AppVersion}", "Uninstallable=yes",
-            "UninstallDisplayIcon={app}\\fm-editor.ico",
-            "OutputBaseFilename=fm-editor-{#AppVersion}-windows-x64-setup",
+            "UninstallDisplayIcon={app}\\fm-exporter.ico",
+            "OutputBaseFilename=fm-exporter-{#AppVersion}-windows-x64-setup",
         ):
             self.assertIn(directive, lines)
         self.assertRegex(script, r"AppId=\{\{[A-F0-9-]{36}\}")
         self.assertIn('Flags: unchecked', script)
-        self.assertIn('Name: "{group}\\FM Editor"', script)
-        self.assertIn('Name: "{userdesktop}\\FM Editor"', script)
+        self.assertIn('Name: "{group}\\FM Exporter"', script)
+        self.assertIn('Name: "{userdesktop}\\FM Exporter"', script)
         self.assertIn('Tasks: desktopicon', script)
         self.assertIn('recursesubdirs', script)
-        self.assertIn('fm-editor.ico', script)
+        self.assertIn('fm-exporter.ico', script)
         for forbidden in ("PrivilegesRequiredOverridesAllowed", "[Run]", "[UninstallRun]",
                           "[Code]", "[Registry]", "[InstallDelete]", "[UninstallDelete]",
                           "SignedUninstaller", "SignTool", "runas", "setcap", "ptrace"):

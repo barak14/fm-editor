@@ -102,7 +102,7 @@ undone. FM26, FM27 and Game Pass behaviour is unchanged.
 ### Compatibility and diagnostics
 
 - This is a detection/diagnostics update, not Epic support. Recognised Epic installs have no verified schema and are rejected; no memory offsets or write behaviour changed. FM27 Game Pass remains unverified.
-- For a failed identification, include `%LOCALAPPDATA%\fm-editor\logs\game-detection.log` on Windows or `${XDG_DATA_HOME:-$HOME/.local/share}/fm-editor/logs/game-detection.log` on Linux, plus `.1` if present. Review account names in paths before sharing. See [reporter instructions](docs/release-notes/0.4.1.md#requesting-a-retest).
+- For a failed identification, include `%LOCALAPPDATA%\fm-exporter\logs\game-detection.log` on Windows or `${XDG_DATA_HOME:-$HOME/.local/share}/fm-exporter/logs/game-detection.log` on Linux, plus `.1` if present. Review account names in paths before sharing. See [reporter instructions](docs/release-notes/0.4.1.md#requesting-a-retest).
 - Native installers and Arch packages remained pinned to the verified 0.4.0 binaries while 0.4.1 was prepared. Use the 0.4.1 portable build for the diagnostic retest; do not use a 0.4.0 installer.
 
 ### Packaging
@@ -178,7 +178,7 @@ undone. FM26, FM27 and Game Pass behaviour is unchanged.
 
 ### Distribution
 
-- Add a per-user Windows installer with Start Menu/optional desktop shortcuts and uninstall support, plus an Arch/CachyOS `fm-editor-bin` package with declared dependencies and desktop/icon integration.
+- Add a per-user Windows installer with Start Menu/optional desktop shortcuts and uninstall support, plus an Arch/CachyOS `fm-exporter-bin` package with declared dependencies and desktop/icon integration.
 - Add native-package CI that verifies and wraps existing tagged portable binaries, tests installation/removal and settings preservation, and exports separate packaging source without moving the application tag or publishing a release.
 
 ## 0.1.0 (prerelease)
