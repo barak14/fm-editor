@@ -60,6 +60,8 @@ struct ExportedPlayer {
     position: String,
     #[serde(rename = "bestAttributes")]
     best_attributes: Vec<String>,
+    #[serde(rename = "worstAttributes")]
+    worst_attributes: Vec<String>,
     nationality: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     ca: Option<u8>,
@@ -98,10 +100,10 @@ fn primary_position(
         .unwrap_or_else(|| "Unknown".to_owned())
 }
 
-fn best_attributes(
+fn ranked_attributes(
     schemas: &'static ReleaseLayout,
     player: &crate::cache::CachedPlayer,
-) -> Vec<String> {
+) -> Vec<(u8, &'static str)> {
     let mut ranked: Vec<(u8, &'static str)> = schemas
         .player_fields
         .iter()
@@ -111,11 +113,23 @@ fn best_attributes(
         })
         .collect();
     ranked.sort_by(|a, b| b.0.cmp(&a.0));
-    ranked.truncate(7);
     ranked
-        .into_iter()
-        .map(|(_, label)| label.to_owned())
-        .collect()
+}
+
+fn format_attribute((value, label): &(u8, &'static str)) -> String {
+    format!("{label}: {value}/20")
+}
+
+fn best_and_worst_attributes(
+    schemas: &'static ReleaseLayout,
+    player: &crate::cache::CachedPlayer,
+) -> (Vec<String>, Vec<String>) {
+    let ranked = ranked_attributes(schemas, player);
+    let best = ranked.iter().take(10).map(format_attribute).collect();
+    let mut ascending = ranked;
+    ascending.sort_by(|a, b| a.0.cmp(&b.0));
+    let worst = ascending.iter().take(5).map(format_attribute).collect();
+    (best, worst)
 }
 
 fn export_rows(
@@ -136,24 +150,28 @@ fn export_rows(
                 && crate::best_xi::in_scope(p, cache, Some(club))
                 && seen.insert(p.addr)
         })
-        .map(|p| ExportedPlayer {
-            name: if p.name.trim().is_empty() {
-                format!("Player {}", p.uid)
-            } else {
-                p.name.clone()
-            },
-            age: crate::ui::entity_header::age(schemas, today, &p.raw, "p_dob"),
-            position: primary_position(schemas, p),
-            best_attributes: best_attributes(schemas, p),
-            nationality: p
-                .nationality
-                .clone()
-                .filter(|s| !s.trim().is_empty())
-                .unwrap_or_else(|| "Unknown".to_owned()),
-            ca: include_ca_pa.then_some(p.ca),
-            pa: include_ca_pa.then_some(p.pa),
-            sort_ca: p.ca,
-            sort_pa: p.pa,
+        .map(|p| {
+            let (best_attributes, worst_attributes) = best_and_worst_attributes(schemas, p);
+            ExportedPlayer {
+                name: if p.name.trim().is_empty() {
+                    format!("Player {}", p.uid)
+                } else {
+                    p.name.clone()
+                },
+                age: crate::ui::entity_header::age(schemas, today, &p.raw, "p_dob"),
+                position: primary_position(schemas, p),
+                best_attributes,
+                worst_attributes,
+                nationality: p
+                    .nationality
+                    .clone()
+                    .filter(|s| !s.trim().is_empty())
+                    .unwrap_or_else(|| "Unknown".to_owned()),
+                ca: include_ca_pa.then_some(p.ca),
+                pa: include_ca_pa.then_some(p.pa),
+                sort_ca: p.ca,
+                sort_pa: p.pa,
+            }
         })
         .collect();
     rows.sort_by(|a, b| {
@@ -407,6 +425,8 @@ mod tests {
                 ("passing", 16),
                 ("technique", 15),
                 ("stamina", 14),
+                ("tackling", 2),
+                ("marking", 4),
                 ("pos_st", 20),
                 ("pos_mc", 12),
                 ("p_professionalism", 20),
@@ -435,8 +455,33 @@ mod tests {
         assert_eq!(row["ca"], 120);
         assert_eq!(row["pa"], 180);
         let best = row["bestAttributes"].as_array().unwrap();
-        assert_eq!(best.len(), 7);
-        assert_eq!(best[0], "Pace");
+        assert_eq!(best.len(), 10);
+        assert_eq!(
+            &best[..7],
+            [
+                "Pace: 20/20",
+                "Acceleration: 19/20",
+                "Finishing: 18/20",
+                "Dribbling: 17/20",
+                "Passing: 16/20",
+                "Technique: 15/20",
+                "Stamina: 14/20",
+            ]
+        );
+        assert!(
+            best[7..]
+                .iter()
+                .all(|value| value.as_str().unwrap().ends_with(": 10/20"))
+        );
+        let worst = row["worstAttributes"].as_array().unwrap();
+        assert_eq!(worst.len(), 5);
+        assert_eq!(worst[0], "Tackling: 2/20");
+        assert_eq!(worst[1], "Marking: 4/20");
+        assert!(
+            worst[2..]
+                .iter()
+                .all(|value| value.as_str().unwrap().ends_with(": 10/20"))
+        );
         for hidden in [
             "Professionalism",
             "Ambition",
@@ -444,7 +489,16 @@ mod tests {
             "Left Foot",
             "Right Foot",
         ] {
-            assert!(!best.iter().any(|value| value == hidden));
+            assert!(
+                !best
+                    .iter()
+                    .any(|value| value.as_str().unwrap().starts_with(hidden))
+            );
+            assert!(
+                !worst
+                    .iter()
+                    .any(|value| value.as_str().unwrap().starts_with(hidden))
+            );
         }
         let without = export_team_json(
             schemas,
