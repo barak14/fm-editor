@@ -225,8 +225,10 @@ pub static FM27_GAMEPASS_27_1_1: RecordedBuild = RecordedBuild {
 /// FM27 Game Pass, Store package 0.9.2701.0 (27.2.1+2536568).
 ///
 /// Arrays and class addresses from the editor's own module scan of the live
-/// game (2026-12-16); the struct layout is the 27.1 one. Fingerprint and PE
-/// identity from the installed DLL. Evidence in docs/fm27/memory-layout.md
+/// game (2026-12-16); FMLibreEditor profiles/fm27/gamepass-0.9.2701.0.toml
+/// (16b24d9, fetched 2026-12-15) agrees on the arrays, the date and the PE
+/// identity. The struct layout is the 27.1 one. Fingerprint and PE identity
+/// from the installed DLL. Evidence in docs/fm27/memory-layout.md
 /// ("Store package 0.9.2701.0").
 pub static FM27_GAMEPASS_27_2_1: RecordedBuild = RecordedBuild {
     schema_name: "FM27_GAMEPASS_27_2_1",

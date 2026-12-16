@@ -114,18 +114,20 @@ on the repository's default branch first. No push or dispatch publishes a releas
 
 The application version is `0.5.2`; the new tag is `v0.5.2`. Use the 0.5.2
 section of [the changelog](../CHANGELOG.md) and the
-[release notes](release-notes/0.5.2.md). This release records FM27 Steam
-27.2.0 and 27.2.1. `v0.5.1` stays at
+[release notes](release-notes/0.5.2.md). This release records FM27 Game Pass
+0.9.2701.0 and Steam 27.2.0 and 27.2.1. `v0.5.1` stays at
 `afb9efdd6fa127e640d00347efcd00b34700a3b6` with its published assets. No
 dependency changed since 0.5.1.
 
 1. Push the prepared source and require both **Build and package** jobs to pass
    for that exact commit. Download the Windows and Linux portable artifacts;
    their `BUILD-INFO.json` must say `0.5.2` and identify that commit.
-2. Smoke-test the extracted release binary against FM27 Steam 27.2.1: attach,
-   confirm the toolbar does not say "read-only: detected addresses" and the
-   game-detection log names schema `FM27_STEAM_27_2_1`, then one controlled
-   edit and Undo. If no write is checked, say so in the release notes.
+2. Smoke-test the extracted **Windows** release binary against FM27 Game Pass
+   0.9.2701.0: attach, confirm the toolbar does not say "read-only: detected
+   addresses" and the game-detection log names schema `FM27_GAMEPASS_27_2_1`,
+   then one controlled edit and Undo. Smoke-test the Linux binary against
+   Steam 27.2.1 the same way with `FM27_STEAM_27_2_1`; if no Steam write is
+   checked, say so in the release notes.
 3. Create the **new** `v0.5.2` tag at the checked commit and a draft GitHub
    prerelease with both portable archives, the matching source and combined
    `SHA256SUMS`. Never move `v0.5.1` or replace its binaries.
