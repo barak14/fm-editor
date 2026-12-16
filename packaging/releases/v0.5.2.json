@@ -1,0 +1,20 @@
+{
+  "tag": "v0.5.2",
+  "version": "0.5.2",
+  "commit": "257cbaae81744fa28d32ff09357a38f0dbd93af8",
+  "build_run": 49920797355,
+  "targets": {
+    "x86_64-pc-windows-msvc": {
+      "archive_sha256": "c2dfdcee17b1671229278bafe2a81dc61a951f2071d718e2f8a52e6e341fd21a",
+      "executable_sha256": "c1da0bf91e0f86cbe16cd4a71ab087511441f400714276b2f0c99575043f6f21",
+      "canonical_name": "fm-editor-0.5.2-windows-input.zip",
+      "canonical_sha256": "9fe64450e05551a4d0fa4aa482b1267bddc3825c896b7fab0f816824a23fffa0"
+    },
+    "x86_64-unknown-linux-gnu": {
+      "archive_sha256": "f89b8f71ff31199eec35e691b2233177ddb9d136e6fb662914269d5dd1740cb7",
+      "executable_sha256": "bf453fc46db2d80b095c30f534437ac6a956c94c085566f7ac81d3d53a061c72",
+      "canonical_name": "fm-editor-0.5.2-linux-input.tar",
+      "canonical_sha256": "e2b596b88d7ca811fc89c6d3a9059bfdd6cac833763891b9143fe7b100c8b05a"
+    }
+  }
+}
