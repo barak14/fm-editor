@@ -100,14 +100,28 @@ fn primary_position(
         .unwrap_or_else(|| "Unknown".to_owned())
 }
 
+fn is_goalkeeper(schemas: &'static ReleaseLayout, player: &crate::cache::CachedPlayer) -> bool {
+    // Match the existing GK classification threshold.
+    crate::best_xi::attribute(schemas, player, "pos_gk").is_some_and(|value| value >= 17)
+}
+
 fn ranked_attributes(
     schemas: &'static ReleaseLayout,
     player: &crate::cache::CachedPlayer,
 ) -> Vec<(u8, &'static str)> {
+    let goalkeeper = is_goalkeeper(schemas, player);
     let mut ranked: Vec<(u8, &'static str)> = schemas
         .player_fields
         .iter()
         .filter(|field| ATTRIBUTE_CATEGORIES.contains(&field.category) && field.offset.is_some())
+        .filter(|field| match field.category {
+            Category::Goalkeeping => goalkeeper,
+            // Goalkeepers only retain Passing from the outfield technical and
+            // set-piece groups.
+            Category::Technical => !goalkeeper || field.key == "passing",
+            Category::SetPieces => !goalkeeper,
+            _ => true,
+        })
         .filter_map(|field| {
             crate::best_xi::attribute(schemas, player, field.key).map(|value| (value, field.label))
         })
@@ -128,7 +142,7 @@ fn best_and_worst_attributes(
     let best = ranked.iter().take(10).map(format_attribute).collect();
     let mut ascending = ranked;
     ascending.sort_by(|a, b| a.0.cmp(&b.0));
-    let worst = ascending.iter().take(5).map(format_attribute).collect();
+    let worst = ascending.iter().take(7).map(format_attribute).collect();
     (best, worst)
 }
 
@@ -474,7 +488,7 @@ mod tests {
                 .all(|value| value.as_str().unwrap().ends_with(": 10/20"))
         );
         let worst = row["worstAttributes"].as_array().unwrap();
-        assert_eq!(worst.len(), 5);
+        assert_eq!(worst.len(), 7);
         assert_eq!(worst[0], "Tackling: 2/20");
         assert_eq!(worst[1], "Marking: 4/20");
         assert!(
@@ -488,6 +502,17 @@ mod tests {
             "Consistency",
             "Left Foot",
             "Right Foot",
+            "Handling",
+            "Aerial Reach",
+            "Command of Area",
+            "Communication",
+            "Kicking",
+            "Throwing",
+            "One on Ones",
+            "Reflexes",
+            "Eccentricity",
+            "Rushing Out",
+            "Punching",
         ] {
             assert!(
                 !best
@@ -512,6 +537,89 @@ mod tests {
         let without: serde_json::Value = serde_json::from_str(&without).unwrap();
         assert!(without[0].get("ca").is_none());
         assert!(without[0].get("pa").is_none());
+    }
+
+    #[test]
+    fn goalkeeper_export_keeps_goalkeeping_and_passing_only() {
+        let schemas = GameBuild::FM27_STEAM.schemas();
+        let p = player(
+            schemas,
+            1,
+            42,
+            120,
+            180,
+            &[
+                ("pos_gk", 20),
+                ("handling", 19),
+                ("reflexes", 18),
+                ("pace", 17),
+                ("passing", 16),
+                ("crossing", 20),
+                ("dribbling", 19),
+                ("finishing", 18),
+                ("technique", 17),
+                ("first_touch", 15),
+                ("marking", 2),
+                ("corners", 20),
+                ("free_kicks", 20),
+                ("long_throws", 20),
+                ("penalty_taking", 20),
+                ("balance", 3),
+                ("stamina", 4),
+            ],
+        );
+        let json =
+            export_team_json(schemas, &cache(vec![p]), 42, ExportField::Name, false, None).unwrap();
+        let value: serde_json::Value = serde_json::from_str(&json).unwrap();
+        let row = &value[0];
+        assert_eq!(row["position"], "GK");
+        let best = row["bestAttributes"].as_array().unwrap();
+        assert_eq!(best.len(), 10);
+        assert_eq!(
+            &best[..4],
+            [
+                "Handling: 19/20",
+                "Reflexes: 18/20",
+                "Pace: 17/20",
+                "Passing: 16/20",
+            ]
+        );
+        assert!(
+            best[4..]
+                .iter()
+                .all(|value| value.as_str().unwrap().ends_with(": 10/20"))
+        );
+        let worst = row["worstAttributes"].as_array().unwrap();
+        assert_eq!(worst.len(), 7);
+        assert_eq!(&worst[..2], ["Balance: 3/20", "Stamina: 4/20"]);
+        assert!(
+            worst[2..]
+                .iter()
+                .all(|value| value.as_str().unwrap().ends_with(": 10/20"))
+        );
+        for outfield in [
+            "Crossing",
+            "Dribbling",
+            "Finishing",
+            "Technique",
+            "First Touch",
+            "Marking",
+            "Corners",
+            "Free Kicks",
+            "Long Throws",
+            "Penalty Taking",
+        ] {
+            assert!(
+                !best
+                    .iter()
+                    .any(|value| value.as_str().unwrap().starts_with(outfield))
+            );
+            assert!(
+                !worst
+                    .iter()
+                    .any(|value| value.as_str().unwrap().starts_with(outfield))
+            );
+        }
     }
 
     #[test]
