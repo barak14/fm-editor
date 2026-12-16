@@ -545,6 +545,7 @@ mod tests {
                 raw,
                 person_shift: 0,
                 nationality: None,
+                birthplace: None,
                 nation_id: None,
                 club_id: Some(42),
                 owning_club_id: Some(42),

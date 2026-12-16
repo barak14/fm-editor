@@ -63,6 +63,9 @@ struct ExportedPlayer {
     #[serde(rename = "worstAttributes")]
     worst_attributes: Vec<String>,
     nationality: String,
+    #[serde(rename = "cityOfBirth")]
+    city_of_birth: String,
+    height: Option<u16>,
     #[serde(skip_serializing_if = "Option::is_none")]
     ca: Option<u8>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -134,6 +137,11 @@ fn format_attribute((value, label): &(u8, &'static str)) -> String {
     format!("{label}: {value}/20")
 }
 
+fn height_cm(schemas: &'static ReleaseLayout, player: &crate::cache::CachedPlayer) -> Option<u16> {
+    let value = crate::fields::read_field_int(&(), &player.raw, schemas.field("p_height")?)?;
+    (1..=250).contains(&value).then_some(value as u16)
+}
+
 fn best_and_worst_attributes(
     schemas: &'static ReleaseLayout,
     player: &crate::cache::CachedPlayer,
@@ -181,6 +189,12 @@ fn export_rows(
                     .clone()
                     .filter(|s| !s.trim().is_empty())
                     .unwrap_or_else(|| "Unknown".to_owned()),
+                city_of_birth: p
+                    .birthplace
+                    .clone()
+                    .filter(|s| !s.trim().is_empty())
+                    .unwrap_or_else(|| "Unknown".to_owned()),
+                height: height_cm(schemas, p),
                 ca: include_ca_pa.then_some(p.ca),
                 pa: include_ca_pa.then_some(p.pa),
                 sort_ca: p.ca,
@@ -394,6 +408,8 @@ mod tests {
         let dob = schemas.field("p_dob").unwrap().offset.unwrap().offset() as usize;
         raw[dob..dob + 2].copy_from_slice(&100u16.to_le_bytes());
         raw[dob + 2..dob + 4].copy_from_slice(&2000u16.to_le_bytes());
+        let height = schemas.field("p_height").unwrap().offset.unwrap().offset() as usize;
+        raw[height..height + 2].copy_from_slice(&180u16.to_le_bytes());
         CachedPlayer {
             owning_club_id: Some(club),
             addr: 0x20000 + u64::from(uid),
@@ -406,6 +422,7 @@ mod tests {
             raw,
             person_shift: 0,
             nationality: Some("Testland".into()),
+            birthplace: Some("Testville".into()),
             nation_id: None,
             club_id: Some(club),
             value: None,
@@ -466,6 +483,8 @@ mod tests {
         assert_eq!(row["age"], 26);
         assert_eq!(row["position"], "ST");
         assert_eq!(row["nationality"], "Testland");
+        assert_eq!(row["cityOfBirth"], "Testville");
+        assert_eq!(row["height"], 180);
         assert_eq!(row["ca"], 120);
         assert_eq!(row["pa"], 180);
         let best = row["bestAttributes"].as_array().unwrap();
@@ -537,6 +556,35 @@ mod tests {
         let without: serde_json::Value = serde_json::from_str(&without).unwrap();
         assert!(without[0].get("ca").is_none());
         assert!(without[0].get("pa").is_none());
+
+        let mut no_city = player(schemas, 2, 42, 120, 180, &[]);
+        no_city.birthplace = None;
+        let missing = export_team_json(
+            schemas,
+            &cache(vec![no_city]),
+            42,
+            ExportField::Name,
+            false,
+            None,
+        )
+        .unwrap();
+        let missing: serde_json::Value = serde_json::from_str(&missing).unwrap();
+        assert_eq!(missing[0]["cityOfBirth"], "Unknown");
+
+        let mut no_height = player(schemas, 3, 42, 120, 180, &[]);
+        let height = schemas.field("p_height").unwrap().offset.unwrap().offset() as usize;
+        no_height.raw[height..height + 2].copy_from_slice(&0u16.to_le_bytes());
+        let missing_height = export_team_json(
+            schemas,
+            &cache(vec![no_height]),
+            42,
+            ExportField::Name,
+            false,
+            None,
+        )
+        .unwrap();
+        let missing_height: serde_json::Value = serde_json::from_str(&missing_height).unwrap();
+        assert!(missing_height[0]["height"].is_null());
     }
 
     #[test]
