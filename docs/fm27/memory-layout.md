@@ -975,7 +975,7 @@ scan opens it read-only. Its gate passed: players 256/256, staff 128/128, clubs
 |---|---|---|---|
 | Players / staff / clubs data | 0x53F8EA8 / 0x53F8EF0 / 0x53F9060 | **0x545ECF8 / 0x545ED40 / 0x545EEB0** | Scan: 62/64, 63/64 and 63/64 valid entries. Witnesses below |
 | Stadium root | 0x53F8E28 | **0x545EC78** | Derived (players −0x80); **unverified** |
-| Current date | 0x539BD10 | **0x54019E0** | Raw 0x07EA1AC2 (day 194 of 2026); FM shows MON 13/7/2026. `scan_arrays --date 194/2026` finds no other static word with that value in the module. The scan alone did not settle it (6 date-shaped candidates). **Single snapshot**: not yet seen to advance with the game day |
+| Current date | 0x539BD10 | **0x54019E0** | Raw 0x07EA1AC2 (day 194 of 2026); FM shows MON 13/7/2026. `scan_arrays --date 194/2026` finds no other static word with that value in the module. After a game day the word reads 0x07EA00C3 (day 195) and FM shows TUE 14/7/2026. The scan alone did not settle it (6 date-shaped candidates) |
 | Full-finance class | 0x4A6E7B8 | **0x4AD3728** | Scan, MSVC RTTI. The finance objects (club+0x150) of Arsenal and Tottenham carry this vtable and decode. Arsenal: balance £332.8M (+0x0C), transfer and season budget £152.7M (+0x7C4/+0x7C8), wages £4.9M/£4.4M (+0x808/+0x814), corporate 19 (+0x8AD). Not compared with FM's screen |
 | Player-coach class | 0x4C9CB08 | **0x4CFC978** | Scan census 22/22 valid shifted, 0/22 unshifted; MSVC RTTI |
 | Human-manager class | 0x4A451CC | **0x4AA8A6C** | Scan census by MSVC RTTI; the editor shows the user's manager (Andre Webster, Spurs, DOB 24/3/1980) |
@@ -987,13 +987,12 @@ profile in FM shows the same attributes, DOB (23/11/1996) and club as the editor
 
 Write check (2026-12-16, pinned record): Maddison's Heading 5 → 15 changed
 player+0x162 from 0x19 to 0x49, and FM's newly opened profile showed 15. Undo
-restored 0x19. FM kept showing its cached profile until a game day passes,
-so the restored value was confirmed in memory, not on FM's screen. A
+restored 0x19; after the next game day FM's profile showed 5 again. A
 human-manager Tactical Style edit (Flexibility 10 → 18, staff+0x25) and its Undo
 round-tripped in memory.
 
-Not checked on this package: the stadium root, the date advancing, and the
-finance values on FM's screen. Feature gating is the same as the earlier packages.
+Not checked on this package: the stadium root and the finance values on FM's
+screen. Feature gating is the same as the earlier packages.
 
 ### Bring-up checklist for a new package
 
