@@ -222,6 +222,38 @@ pub static FM27_GAMEPASS_27_1_1: RecordedBuild = RecordedBuild {
     ..FM27_GAMEPASS_27_1
 };
 
+/// FM27 Game Pass, Store package 0.9.2701.0 (27.2.1+2536568).
+///
+/// Arrays and class addresses from the editor's own module scan of the live
+/// game (2026-12-16); the struct layout is the 27.1 one. Fingerprint and PE
+/// identity from the installed DLL. Evidence in docs/fm27/memory-layout.md
+/// ("Store package 0.9.2701.0").
+pub static FM27_GAMEPASS_27_2_1: RecordedBuild = RecordedBuild {
+    schema_name: "FM27_GAMEPASS_27_2_1",
+    fingerprint: 0xFE24_05D1_0542_6D63,
+    pe_identities: &[PeIdentity {
+        timestamp: 0x6B1BD113,
+        size_of_image: 0x178F4000,
+    }],
+    addresses: ModuleAddresses {
+        rva_humans_data: 0x545ECF8,
+        rva_humans_end: 0x545ED00,
+        rva_staff_data: 0x545ED40,
+        rva_staff_end: 0x545ED48,
+        rva_clubs_data: 0x545EEB0,
+        rva_clubs_end: 0x545EEB8,
+        // Derived (players - 0x80), not checked.
+        rva_stadium_base: 0x545EC78,
+        // Raw 0x07EA1AC2 (Mon 13 Jul 2026, as FM showed): the module's only
+        // static word with that date.
+        rva_current_date: 0x54019E0,
+        full_finance_vtable_rva: 0x4AD3728,
+        player_coach_vtable_rva: 0x4CFC978,
+        human_manager_vtable_rva: 0x4AA8A6C,
+    },
+    ..FM27_GAMEPASS_27_1
+};
+
 // Jackhamerp24/Football-Manager-27-Editor offsets/27.0.0+2493426-steam.json (80f2d27, 2026-11-23), not checked here.
 pub static FM27_STEAM_27_0_0_2493426: RecordedBuild = RecordedBuild {
     schema_name: "FM27_STEAM_27_0_0_2493426",

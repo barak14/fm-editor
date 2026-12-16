@@ -1223,7 +1223,11 @@ mod player_schema_tests {
         assert!(std::ptr::eq(layout, gamepass.player_lists.unwrap()));
         assert_eq!(schemas.morale_labels, gamepass.morale_labels);
         // Module-relative addresses are per binary: none come from Steam.
-        for gamepass in [&fm27::FM27_GAMEPASS, &fm27::FM27_GAMEPASS_27_1] {
+        for gamepass in [
+            &fm27::FM27_GAMEPASS,
+            &fm27::FM27_GAMEPASS_27_1,
+            &fm27::FM27_GAMEPASS_27_2_1,
+        ] {
             let steam = &fm27::FM27_STEAM;
             for (name, gp, st) in [
                 (
@@ -1419,6 +1423,7 @@ mod player_schema_tests {
         for (build, timestamp, size_of_image) in [
             (&fm27::FM27_GAMEPASS, 0x6AE8CF77, 0x17969000),
             (&fm27::FM27_GAMEPASS_27_1, 0x6AF5C8C6, 0x179AD000),
+            (&fm27::FM27_GAMEPASS_27_2_1, 0x6B1BD113, 0x178F4000),
         ] {
             assert!(build.checked_here);
             assert_eq!(

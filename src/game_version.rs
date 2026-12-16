@@ -149,6 +149,7 @@ impl GameBuild {
     pub const FM27_EPIC_27_1: Self = Self::recorded(&fm27::FM27_EPIC_27_1);
     pub const FM27_GAMEPASS_27_0_0: Self = Self::recorded(&fm27::FM27_GAMEPASS_27_0_0);
     pub const FM27_GAMEPASS_27_1_1: Self = Self::recorded(&fm27::FM27_GAMEPASS_27_1_1);
+    pub const FM27_GAMEPASS_27_2_1: Self = Self::recorded(&fm27::FM27_GAMEPASS_27_2_1);
 
     const fn recorded(recorded: &'static RecordedBuild) -> Self {
         Self {
@@ -175,7 +176,7 @@ impl GameBuild {
 
     /// Within a storefront, newer packages come first: they are tried first while
     /// waiting for a save, and `resolve` picks the first.
-    pub const ALL: [Self; 15] = [
+    pub const ALL: [Self; 16] = [
         Self::FM24_STEAM,
         Self::FM24_EPIC,
         Self::FM26_STEAM,
@@ -187,6 +188,7 @@ impl GameBuild {
         Self::FM27_STEAM_27_0_0_2493426,
         Self::FM27_STEAM,
         Self::FM27_EPIC_27_1,
+        Self::FM27_GAMEPASS_27_2_1,
         Self::FM27_GAMEPASS_27_1_1,
         Self::FM27_GAMEPASS_27_1,
         Self::FM27_GAMEPASS,
@@ -361,7 +363,7 @@ mod tests {
     fn fm27_candidates_try_newer_packages_first() {
         for (storefront, expected) in [
             (Storefront::Steam, GameBuild::FM27_STEAM_27_2_1),
-            (Storefront::GamePass, GameBuild::FM27_GAMEPASS_27_1_1),
+            (Storefront::GamePass, GameBuild::FM27_GAMEPASS_27_2_1),
             (Storefront::Epic, GameBuild::FM27_EPIC_27_1),
         ] {
             assert_eq!(
@@ -412,7 +414,11 @@ mod tests {
             GameBuild::FM26_STEAM.with_fingerprint(epic),
             GameBuild::FM26_STEAM
         );
-        for gamepass in [GameBuild::FM27_GAMEPASS, GameBuild::FM27_GAMEPASS_27_1] {
+        for gamepass in [
+            GameBuild::FM27_GAMEPASS,
+            GameBuild::FM27_GAMEPASS_27_1,
+            GameBuild::FM27_GAMEPASS_27_2_1,
+        ] {
             assert_eq!(
                 GameBuild::FM27_STEAM.with_fingerprint(gamepass.fingerprint()),
                 gamepass
@@ -447,6 +453,7 @@ mod tests {
                 GameBuild::FM27_STEAM_27_2,
                 GameBuild::FM27_STEAM_27_1_1,
                 GameBuild::FM27_STEAM_27_1,
+                GameBuild::FM27_GAMEPASS_27_2_1,
                 GameBuild::FM27_GAMEPASS_27_1_1,
                 GameBuild::FM27_GAMEPASS_27_1,
                 GameBuild::FM27_EPIC_27_1,

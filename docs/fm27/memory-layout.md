@@ -958,6 +958,43 @@ Jackhamerp24's 0.9.2524.0 profile gives the same 0.9.2524.0 classes as the
 table, which were confirmed here by the scan census. Nothing on 0.9.2562.0 has
 been read or written here.
 
+### Store package 0.9.2701.0 (2026-12-16)
+
+Recorded build `FM27_GAMEPASS_27_2_1`. `game_plugin.dll` ProductVersion
+`27.2.1+2536568`, FileVersion `27.2.1`, the same patch as Steam build
+27314995 (see "Steam 27.2.1 build"). Fingerprint `0xFE2405D105426D63`, PE
+identity timestamp `0x6B1BD113`, SizeOfImage `0x178F4000`, all from the
+installed DLL. Struct layouts are the 27.1 ones (`FM27_1`). Same Spurs save as
+above (13,633 players, 10,304 staff, 17,178 clubs), on Mon 13 Jul 2026.
+
+0.5.2 does not pin this package: every recorded candidate misses, and the module
+scan opens it read-only. Its gate passed: players 256/256, staff 128/128, clubs
+127/128, contracts 233/233. The arrays and classes below are the scan's.
+
+| Value | 0.9.2562.0 | 0.9.2701.0 | Evidence |
+|---|---|---|---|
+| Players / staff / clubs data | 0x53F8EA8 / 0x53F8EF0 / 0x53F9060 | **0x545ECF8 / 0x545ED40 / 0x545EEB0** | Scan: 62/64, 63/64 and 63/64 valid entries. Witnesses below |
+| Stadium root | 0x53F8E28 | **0x545EC78** | Derived (players −0x80); **unverified** |
+| Current date | 0x539BD10 | **0x54019E0** | Raw 0x07EA1AC2 (day 194 of 2026); FM shows MON 13/7/2026. `scan_arrays --date 194/2026` finds no other static word with that value in the module. The scan alone did not settle it (6 date-shaped candidates). **Single snapshot**: not yet seen to advance with the game day |
+| Full-finance class | 0x4A6E7B8 | **0x4AD3728** | Scan, MSVC RTTI. The finance objects (club+0x150) of Arsenal and Tottenham carry this vtable and decode. Arsenal: balance £332.8M (+0x0C), transfer and season budget £152.7M (+0x7C4/+0x7C8), wages £4.9M/£4.4M (+0x808/+0x814), corporate 19 (+0x8AD). Not compared with FM's screen |
+| Player-coach class | 0x4C9CB08 | **0x4CFC978** | Scan census 22/22 valid shifted, 0/22 unshifted; MSVC RTTI |
+| Human-manager class | 0x4A451CC | **0x4AA8A6C** | Scan census by MSVC RTTI; the editor shows the user's manager (Andre Webster, Spurs, DOB 24/3/1980) |
+
+Witnesses: Kylian Mbappé (born day 354 of 1998, 178 cm, joined day 183 of
+2024), Erling Haaland (day 203 of 2000, 195 cm), Pep Guardiola (day 18 of
+1971), Arsenal (UID 602) and Tottenham Hotspur (UID 728). James Maddison's
+profile in FM shows the same attributes, DOB (23/11/1996) and club as the editor.
+
+Write check (2026-12-16, pinned record): Maddison's Heading 5 → 15 changed
+player+0x162 from 0x19 to 0x49, and FM's newly opened profile showed 15. Undo
+restored 0x19. FM kept showing its cached profile until a game day passes,
+so the restored value was confirmed in memory, not on FM's screen. A
+human-manager Tactical Style edit (Flexibility 10 → 18, staff+0x25) and its Undo
+round-tripped in memory.
+
+Not checked on this package: the stadium root, the date advancing, and the
+finance values on FM's screen. Feature gating is the same as the earlier packages.
+
 ### Bring-up checklist for a new package
 
 Windows, Game Pass FM27 with a save loaded, debug build via `cargo build`.
