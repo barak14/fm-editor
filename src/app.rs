@@ -2433,7 +2433,7 @@ fn cached_staff_view(cached: &CachedStaff, build: GameBuild) -> StaffView {
 fn editor_title(build: Option<GameBuild>, branch: Option<&str>) -> String {
     let base = build.map_or_else(
         || "FM Editor".to_string(),
-        |v| format!("{} Exporter", v.display_name()),
+        |v| format!("{} Editor", v.display_name()),
     );
     match branch.filter(|b| !b.is_empty()) {
         Some(branch) => format!("{base} [{branch}]"),
@@ -2451,11 +2451,11 @@ mod title_tests {
         for version in GameBuild::ALL {
             assert_eq!(
                 editor_title(Some(version), None),
-                format!("{} Exporter", version.display_name())
+                format!("{} Editor", version.display_name())
             );
             assert_eq!(
                 editor_title(Some(version), Some("preview")),
-                format!("{} Exporter [preview]", version.display_name())
+                format!("{} Editor [preview]", version.display_name())
             );
         }
         assert_eq!(editor_title(None, Some("preview")), "FM Editor [preview]");
