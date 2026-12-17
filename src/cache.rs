@@ -31,6 +31,10 @@ pub struct CachedPlayer {
     pub raw: Vec<u8>,
     /// Person-block shift in memory (player-coaches); see `player::read_player_raw`.
     pub person_shift: usize,
+    /// Nation name resolved through `p_nationality` when the schema maps it.
+    pub nationality: Option<String>,
+    /// Birth city resolved through `p_birthplace` when the schema maps it.
+    pub birthplace: Option<String>,
     // Optional list fields; unavailable mappings remain None.
     pub nation_id: Option<u32>,
     /// Current club UID, resolved by object identity in this cache.

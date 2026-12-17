@@ -35,6 +35,7 @@ pub enum Page {
     StaffSearch,
     ClubSearch,
     HumanManager,
+    Export,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -141,6 +142,7 @@ pub struct FmEditorApp {
     // Filtering runs every frame against the entity cache — no bridge round-trip.
     player_search: PlayerSearchState,
     best_xi: pages::best_xi::BestXiState,
+    export: pages::export::ExportState,
     player_comparison: crate::ui::player_comparison::PlayerComparison,
     staff_search: StaffSearchState,
     club_search: ClubSearchState,
@@ -231,6 +233,7 @@ impl FmEditorApp {
             last_auto_connect: Instant::now() - std::time::Duration::from_secs(10),
             player_search: PlayerSearchState::default(),
             best_xi: pages::best_xi::BestXiState::default(),
+            export: pages::export::ExportState::default(),
             player_comparison: Default::default(),
             staff_search: StaffSearchState::default(),
             club_search: ClubSearchState::default(),
@@ -356,6 +359,7 @@ impl FmEditorApp {
     /// on GameClosed (cache is preserved for read-only browsing).
     fn clear_cache(&mut self) {
         self.best_xi.clear();
+        self.export.clear();
         self.names.clear();
         self.entity_cache = None;
         self.cache_load_state = CacheLoadState::Idle;
@@ -1211,6 +1215,7 @@ impl eframe::App for FmEditorApp {
                     (Page::PlayerSearch, "Players"),
                     (Page::StaffSearch, "Staff"),
                     (Page::ClubSearch, "Clubs"),
+                    (Page::Export, "Export"),
                 ] {
                     let selected = self.active_page == page;
                     if ui
@@ -1476,6 +1481,15 @@ impl eframe::App for FmEditorApp {
                 return;
             };
             match self.active_page {
+                Page::Export => {
+                    pages::export::show(
+                        ui,
+                        &mut self.export,
+                        schemas,
+                        self.game_date,
+                        cache_arc.as_ref(),
+                    );
+                }
                 Page::BestXi => {
                     clicked_xi_player = pages::best_xi::show(
                         ui, &mut self.best_xi, build, cache_arc.as_ref(),
@@ -1498,7 +1512,7 @@ impl eframe::App for FmEditorApp {
                         }
                         Page::StaffSearch  => pages::staff_search::filter_row(ui, &mut self.staff_search),
                         Page::ClubSearch   => pages::club_search::filter_row(ui, &mut self.club_search),
-                        Page::HumanManager | Page::BestXi => unreachable!(),
+                        Page::HumanManager | Page::BestXi | Page::Export => unreachable!(),
                     }
 
                     ui.add_space(4.0);
@@ -1514,7 +1528,7 @@ impl eframe::App for FmEditorApp {
                         Page::PlayerSearch => format!("Results ({})", player_filtered.len()),
                         Page::StaffSearch  => format!("Results ({})", staff_filtered.len()),
                         Page::ClubSearch   => format!("Results ({})", club_filtered.len()),
-                        Page::HumanManager | Page::BestXi => "Results".to_string(),
+                        Page::HumanManager | Page::BestXi | Page::Export => "Results".to_string(),
                     };
                     let mut close_idx: Option<usize> = None;
                     let mut results_badge_clicked = false;
@@ -1693,7 +1707,7 @@ impl eframe::App for FmEditorApp {
                                     &club_filtered,
                                 );
                             }
-                            Page::HumanManager | Page::BestXi => unreachable!(),
+                            Page::HumanManager | Page::BestXi | Page::Export => unreachable!(),
                         }
                     }
                 }
@@ -1880,6 +1894,7 @@ impl eframe::App for FmEditorApp {
         if reload_save_clicked {
             self.game_date = None;
             self.best_xi.clear();
+            self.export.clear();
             self.player_comparison.clear();
             self.entity_cache = None;
             self.cache_load_state = CacheLoadState::Loading { done: 0, total: 0 };
