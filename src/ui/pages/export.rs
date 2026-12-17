@@ -1,10 +1,11 @@
 //! Team export page: writes a selected team's cached players to JSON.
 use crate::cache::EntityCache;
-use crate::fields::{Category, Entity, ReleaseLayout};
+use crate::fields::{Category, Entity, Field, ReleaseLayout};
 use crate::game_date::GameDate;
 use eframe::egui;
-use serde::Serialize;
-use std::collections::HashSet;
+use serde::ser::SerializeMap;
+use serde::{Serialize, Serializer};
+use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -31,6 +32,8 @@ pub struct ExportState {
     club_query: String,
     field: ExportField,
     include_ca_pa: bool,
+    full_export: bool,
+    csv_export: bool,
     status: Option<String>,
 }
 
@@ -41,6 +44,8 @@ impl Default for ExportState {
             club_query: String::new(),
             field: ExportField::Name,
             include_ca_pa: false,
+            full_export: false,
+            csv_export: false,
             status: None,
         }
     }
@@ -53,15 +58,45 @@ impl ExportState {
     }
 }
 
+/// Ordered attribute map that keeps the ranking order used to build it.
+#[derive(Clone)]
+struct AttributeMap(Vec<(String, u8)>);
+
+impl Serialize for AttributeMap {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        let mut map = serializer.serialize_map(Some(self.0.len()))?;
+        for (key, value) in &self.0 {
+            map.serialize_entry(key, value)?;
+        }
+        map.end()
+    }
+}
+
 #[derive(Serialize)]
 struct ExportedPlayer {
     name: String,
     age: Option<u8>,
     position: String,
-    #[serde(rename = "bestAttributes")]
-    best_attributes: Vec<String>,
-    #[serde(rename = "worstAttributes")]
-    worst_attributes: Vec<String>,
+    #[serde(rename = "bestAttributes", skip_serializing_if = "Option::is_none")]
+    best_attributes: Option<AttributeMap>,
+    #[serde(rename = "worstAttributes", skip_serializing_if = "Option::is_none")]
+    worst_attributes: Option<AttributeMap>,
+    #[serde(
+        rename = "technicalAttributes",
+        skip_serializing_if = "Option::is_none"
+    )]
+    technical_attributes: Option<AttributeMap>,
+    #[serde(
+        rename = "goalkeepingAttributes",
+        skip_serializing_if = "Option::is_none"
+    )]
+    goalkeeping_attributes: Option<AttributeMap>,
+    #[serde(rename = "mentalAttributes", skip_serializing_if = "Option::is_none")]
+    mental_attributes: Option<AttributeMap>,
+    #[serde(rename = "physicalAttributes", skip_serializing_if = "Option::is_none")]
+    physical_attributes: Option<AttributeMap>,
+    #[serde(rename = "hiddenAttributes", skip_serializing_if = "Option::is_none")]
+    hidden_attributes: Option<AttributeMap>,
     nationality: String,
     #[serde(rename = "cityOfBirth")]
     city_of_birth: String,
@@ -111,9 +146,9 @@ fn is_goalkeeper(schemas: &'static ReleaseLayout, player: &crate::cache::CachedP
 fn ranked_attributes(
     schemas: &'static ReleaseLayout,
     player: &crate::cache::CachedPlayer,
-) -> Vec<(u8, &'static str)> {
+) -> Vec<(u8, &'static Field)> {
     let goalkeeper = is_goalkeeper(schemas, player);
-    let mut ranked: Vec<(u8, &'static str)> = schemas
+    let mut ranked: Vec<(u8, &'static Field)> = schemas
         .player_fields
         .iter()
         .filter(|field| ATTRIBUTE_CATEGORIES.contains(&field.category) && field.offset.is_some())
@@ -126,15 +161,75 @@ fn ranked_attributes(
             _ => true,
         })
         .filter_map(|field| {
-            crate::best_xi::attribute(schemas, player, field.key).map(|value| (value, field.label))
+            crate::best_xi::attribute(schemas, player, field.key).map(|value| (value, field))
         })
         .collect();
     ranked.sort_by(|a, b| b.0.cmp(&a.0));
     ranked
 }
 
-fn format_attribute((value, label): &(u8, &'static str)) -> String {
-    format!("{label}: {value}/20")
+/// Convert a schema field key (e.g. `free_kicks`, `p_versatility`) to a camelCase
+/// JSON key (e.g. `freeKicks`, `versatility`).
+fn attribute_key(key: &str) -> String {
+    let key = key.strip_prefix("p_").unwrap_or(key);
+    let mut out = String::with_capacity(key.len());
+    let mut capitalize = false;
+    for ch in key.chars() {
+        if ch == '_' {
+            capitalize = true;
+        } else if capitalize {
+            out.extend(ch.to_uppercase());
+            capitalize = false;
+        } else {
+            out.push(ch);
+        }
+    }
+    out
+}
+
+fn attribute_entry((value, field): &(u8, &'static Field)) -> (String, u8) {
+    (attribute_key(field.key), *value)
+}
+
+struct GroupedAttributes {
+    technical: Vec<(String, u8)>,
+    goalkeeping: Vec<(String, u8)>,
+    mental: Vec<(String, u8)>,
+    physical: Vec<(String, u8)>,
+    hidden: Vec<(String, u8)>,
+}
+
+fn full_attributes(
+    schemas: &'static ReleaseLayout,
+    player: &crate::cache::CachedPlayer,
+) -> GroupedAttributes {
+    let mut groups = GroupedAttributes {
+        technical: Vec::new(),
+        goalkeeping: Vec::new(),
+        mental: Vec::new(),
+        physical: Vec::new(),
+        hidden: Vec::new(),
+    };
+    for field in schemas
+        .player_fields
+        .iter()
+        .filter(|field| field.offset.is_some())
+    {
+        let Some(value) = crate::best_xi::attribute(schemas, player, field.key) else {
+            continue;
+        };
+        let target = match field.category {
+            // Set pieces are grouped with technical attributes.
+            Category::Technical | Category::SetPieces => &mut groups.technical,
+            Category::Goalkeeping => &mut groups.goalkeeping,
+            Category::Mental => &mut groups.mental,
+            Category::Physical => &mut groups.physical,
+            Category::Hidden => &mut groups.hidden,
+            _ => continue,
+        };
+        target.push((attribute_key(field.key), value));
+    }
+    groups
 }
 
 fn height_cm(schemas: &'static ReleaseLayout, player: &crate::cache::CachedPlayer) -> Option<u16> {
@@ -145,13 +240,13 @@ fn height_cm(schemas: &'static ReleaseLayout, player: &crate::cache::CachedPlaye
 fn best_and_worst_attributes(
     schemas: &'static ReleaseLayout,
     player: &crate::cache::CachedPlayer,
-) -> (Vec<String>, Vec<String>) {
+) -> (AttributeMap, AttributeMap) {
     let ranked = ranked_attributes(schemas, player);
-    let best = ranked.iter().take(10).map(format_attribute).collect();
+    let best = ranked.iter().take(10).map(attribute_entry).collect();
     let mut ascending = ranked;
     ascending.sort_by(|a, b| a.0.cmp(&b.0));
-    let worst = ascending.iter().take(7).map(format_attribute).collect();
-    (best, worst)
+    let worst = ascending.iter().take(7).map(attribute_entry).collect();
+    (AttributeMap(best), AttributeMap(worst))
 }
 
 fn export_rows(
@@ -160,6 +255,7 @@ fn export_rows(
     club: u32,
     field: ExportField,
     include_ca_pa: bool,
+    full_export: bool,
     today: Option<GameDate>,
 ) -> Vec<ExportedPlayer> {
     let mut seen = HashSet::new();
@@ -173,7 +269,30 @@ fn export_rows(
                 && seen.insert(p.addr)
         })
         .map(|p| {
-            let (best_attributes, worst_attributes) = best_and_worst_attributes(schemas, p);
+            let (best_attributes, worst_attributes) = if full_export {
+                (None, None)
+            } else {
+                let (best, worst) = best_and_worst_attributes(schemas, p);
+                (Some(best), Some(worst))
+            };
+            let (
+                technical_attributes,
+                goalkeeping_attributes,
+                mental_attributes,
+                physical_attributes,
+                hidden_attributes,
+            ) = if full_export {
+                let groups = full_attributes(schemas, p);
+                (
+                    Some(AttributeMap(groups.technical)),
+                    Some(AttributeMap(groups.goalkeeping)),
+                    Some(AttributeMap(groups.mental)),
+                    Some(AttributeMap(groups.physical)),
+                    Some(AttributeMap(groups.hidden)),
+                )
+            } else {
+                (None, None, None, None, None)
+            };
             ExportedPlayer {
                 name: if p.name.trim().is_empty() {
                     format!("Player {}", p.uid)
@@ -184,6 +303,11 @@ fn export_rows(
                 position: primary_position(schemas, p),
                 best_attributes,
                 worst_attributes,
+                technical_attributes,
+                goalkeeping_attributes,
+                mental_attributes,
+                physical_attributes,
+                hidden_attributes,
                 nationality: p
                     .nationality
                     .clone()
@@ -239,10 +363,108 @@ pub fn export_team_json(
     club: u32,
     field: ExportField,
     include_ca_pa: bool,
+    full_export: bool,
     today: Option<GameDate>,
 ) -> Result<String, String> {
-    let rows = export_rows(schemas, cache, club, field, include_ca_pa, today);
+    let rows = export_rows(
+        schemas,
+        cache,
+        club,
+        field,
+        include_ca_pa,
+        full_export,
+        today,
+    );
     serde_json::to_string_pretty(&rows).map_err(|error| error.to_string())
+}
+
+fn csv_field(value: &str) -> String {
+    if value.contains([',', '"', '\n', '\r']) {
+        format!("\"{}\"", value.replace('"', "\"\""))
+    } else {
+        value.to_owned()
+    }
+}
+
+fn full_attribute_columns(schemas: &'static ReleaseLayout) -> Vec<String> {
+    schemas
+        .player_fields
+        .iter()
+        .filter(|field| field.offset.is_some())
+        .filter(|field| {
+            matches!(
+                field.category,
+                Category::Technical
+                    | Category::SetPieces
+                    | Category::Mental
+                    | Category::Physical
+                    | Category::Goalkeeping
+                    | Category::Hidden
+            )
+        })
+        .map(|field| attribute_key(field.key))
+        .collect()
+}
+
+/// Build a flat CSV document for one selected team using the full export fields.
+pub fn export_team_csv(
+    schemas: &'static ReleaseLayout,
+    cache: &EntityCache,
+    club: u32,
+    field: ExportField,
+    include_ca_pa: bool,
+    today: Option<GameDate>,
+) -> Result<String, String> {
+    let rows = export_rows(schemas, cache, club, field, include_ca_pa, true, today);
+    let attribute_columns = full_attribute_columns(schemas);
+    let mut header: Vec<String> = vec!["name".into(), "age".into(), "position".into()];
+    header.extend(attribute_columns.iter().cloned());
+    header.extend(["nationality".into(), "cityOfBirth".into(), "height".into()]);
+    if include_ca_pa {
+        header.extend(["ca".into(), "pa".into()]);
+    }
+    let mut out = header
+        .iter()
+        .map(|value| csv_field(value))
+        .collect::<Vec<_>>()
+        .join(",");
+    out.push('\n');
+    for row in &rows {
+        let mut attributes: HashMap<&str, u8> = HashMap::new();
+        for group in [
+            &row.technical_attributes,
+            &row.goalkeeping_attributes,
+            &row.mental_attributes,
+            &row.physical_attributes,
+            &row.hidden_attributes,
+        ] {
+            if let Some(map) = group {
+                for (key, value) in &map.0 {
+                    attributes.insert(key.as_str(), *value);
+                }
+            }
+        }
+        let mut fields: Vec<String> = vec![
+            csv_field(&row.name),
+            row.age.map_or_else(String::new, |age| age.to_string()),
+            csv_field(&row.position),
+        ];
+        fields.extend(attribute_columns.iter().map(|key| {
+            attributes
+                .get(key.as_str())
+                .map_or_else(String::new, u8::to_string)
+        }));
+        fields.push(csv_field(&row.nationality));
+        fields.push(csv_field(&row.city_of_birth));
+        fields.push(row.height.map_or_else(String::new, |h| h.to_string()));
+        if include_ca_pa {
+            fields.push(row.ca.map_or_else(String::new, |ca| ca.to_string()));
+            fields.push(row.pa.map_or_else(String::new, |pa| pa.to_string()));
+        }
+        out.push_str(&fields.join(","));
+        out.push('\n');
+    }
+    Ok(out)
 }
 
 fn file_stem(name: &str) -> String {
@@ -271,7 +493,7 @@ pub fn show(
     today: Option<GameDate>,
     cache: Option<&Arc<EntityCache>>,
 ) {
-    ui.horizontal_wrapped(|ui| {
+    ui.horizontal(|ui| {
         ui.label("Team:");
         let team_name = state
             .club
@@ -320,6 +542,60 @@ pub fn show(
                         }
                     });
             });
+        let can_export = state.club.is_some() && cache.is_some();
+        let response = ui.add_enabled(can_export, egui::Button::new("Export"));
+        if !can_export {
+            response.on_disabled_hover_text("Select a team first");
+        } else if response.clicked() {
+            if let (Some(club), Some(cache)) = (state.club, cache) {
+                let csv = state.full_export && state.csv_export;
+                let exported = if csv {
+                    export_team_csv(
+                        schemas,
+                        cache,
+                        club,
+                        state.field,
+                        state.include_ca_pa,
+                        today,
+                    )
+                } else {
+                    export_team_json(
+                        schemas,
+                        cache,
+                        club,
+                        state.field,
+                        state.include_ca_pa,
+                        state.full_export,
+                        today,
+                    )
+                };
+                match exported {
+                    Ok(contents) => {
+                        let team = team_name.unwrap_or_else(|| "team".to_owned());
+                        let (label, extension) = if csv {
+                            ("CSV", "csv")
+                        } else {
+                            ("JSON", "json")
+                        };
+                        let path = rfd::FileDialog::new()
+                            .add_filter(label, &[extension])
+                            .set_file_name(format!("{}.{extension}", file_stem(&team)))
+                            .save_file();
+                        if let Some(path) = path {
+                            state.status = Some(match std::fs::write(&path, contents) {
+                                Ok(()) => format!("Exported to {}", path.display()),
+                                Err(error) => format!("Export failed: {error}"),
+                            });
+                        }
+                    }
+                    Err(error) => state.status = Some(format!("Export failed: {error}")),
+                }
+            }
+        }
+    });
+
+    ui.add_space(4.0);
+    ui.horizontal_wrapped(|ui| {
         ui.label("Export by:");
         egui::ComboBox::from_id_salt("export_field")
             .selected_text(state.field.label())
@@ -335,37 +611,14 @@ pub fn show(
                 }
             });
         ui.checkbox(&mut state.include_ca_pa, "Include CA/PA");
-        let can_export = state.club.is_some() && cache.is_some();
-        let response = ui.add_enabled(can_export, egui::Button::new("Export"));
-        if !can_export {
-            response.on_disabled_hover_text("Select a team first");
-        } else if response.clicked() {
-            if let (Some(club), Some(cache)) = (state.club, cache) {
-                match export_team_json(
-                    schemas,
-                    cache,
-                    club,
-                    state.field,
-                    state.include_ca_pa,
-                    today,
-                ) {
-                    Ok(json) => {
-                        let team = team_name.unwrap_or_else(|| "team".to_owned());
-                        let path = rfd::FileDialog::new()
-                            .add_filter("JSON", &["json"])
-                            .set_file_name(format!("{}.json", file_stem(&team)))
-                            .save_file();
-                        if let Some(path) = path {
-                            state.status = Some(match std::fs::write(&path, json) {
-                                Ok(()) => format!("Exported to {}", path.display()),
-                                Err(error) => format!("Export failed: {error}"),
-                            });
-                        }
-                    }
-                    Err(error) => state.status = Some(format!("Export failed: {error}")),
-                }
-            }
-        }
+        ui.checkbox(&mut state.full_export, "Full export")
+            .on_hover_text("Export all attribute groups instead of best and worst attributes");
+        ui.add_enabled(
+            state.full_export,
+            egui::Checkbox::new(&mut state.csv_export, "CSV export"),
+        )
+        .on_disabled_hover_text("Enable Full export first")
+        .on_hover_text("Export the full export fields as a flat CSV file");
     });
     if let Some(status) = &state.status {
         ui.weak(status);
@@ -471,6 +724,7 @@ mod tests {
             42,
             ExportField::Name,
             true,
+            false,
             Some(GameDate {
                 day: 200,
                 year: 2026,
@@ -487,68 +741,53 @@ mod tests {
         assert_eq!(row["height"], 180);
         assert_eq!(row["ca"], 120);
         assert_eq!(row["pa"], 180);
-        let best = row["bestAttributes"].as_array().unwrap();
+        let best = row["bestAttributes"].as_object().unwrap();
         assert_eq!(best.len(), 10);
-        assert_eq!(
-            &best[..7],
-            [
-                "Pace: 20/20",
-                "Acceleration: 19/20",
-                "Finishing: 18/20",
-                "Dribbling: 17/20",
-                "Passing: 16/20",
-                "Technique: 15/20",
-                "Stamina: 14/20",
-            ]
-        );
-        assert!(
-            best[7..]
-                .iter()
-                .all(|value| value.as_str().unwrap().ends_with(": 10/20"))
-        );
-        let worst = row["worstAttributes"].as_array().unwrap();
+        assert_eq!(best["pace"], 20);
+        assert_eq!(best["acceleration"], 19);
+        assert_eq!(best["finishing"], 18);
+        assert_eq!(best["dribbling"], 17);
+        assert_eq!(best["passing"], 16);
+        assert_eq!(best["technique"], 15);
+        assert_eq!(best["stamina"], 14);
+        assert_eq!(best.values().filter(|value| **value == 10).count(), 3);
+        let worst = row["worstAttributes"].as_object().unwrap();
         assert_eq!(worst.len(), 7);
-        assert_eq!(worst[0], "Tackling: 2/20");
-        assert_eq!(worst[1], "Marking: 4/20");
-        assert!(
-            worst[2..]
-                .iter()
-                .all(|value| value.as_str().unwrap().ends_with(": 10/20"))
-        );
+        assert_eq!(worst["tackling"], 2);
+        assert_eq!(worst["marking"], 4);
+        assert_eq!(worst.values().filter(|value| **value == 10).count(), 5);
+        // Best attributes stay ordered from highest to lowest.
+        let pace = json.find("\"pace\": 20").unwrap();
+        let passing = json.find("\"passing\": 16").unwrap();
+        let stamina = json.find("\"stamina\": 14").unwrap();
+        assert!(pace < passing && passing < stamina);
         for hidden in [
-            "Professionalism",
-            "Ambition",
-            "Consistency",
-            "Left Foot",
-            "Right Foot",
-            "Handling",
-            "Aerial Reach",
-            "Command of Area",
-            "Communication",
-            "Kicking",
-            "Throwing",
-            "One on Ones",
-            "Reflexes",
-            "Eccentricity",
-            "Rushing Out",
-            "Punching",
+            "professionalism",
+            "ambition",
+            "consistency",
+            "leftFoot",
+            "rightFoot",
+            "handling",
+            "aerialReach",
+            "commandOfArea",
+            "communication",
+            "kicking",
+            "throwing",
+            "oneOnOnes",
+            "reflexes",
+            "eccentricity",
+            "rushingOut",
+            "punching",
         ] {
-            assert!(
-                !best
-                    .iter()
-                    .any(|value| value.as_str().unwrap().starts_with(hidden))
-            );
-            assert!(
-                !worst
-                    .iter()
-                    .any(|value| value.as_str().unwrap().starts_with(hidden))
-            );
+            assert!(best.get(hidden).is_none(), "{hidden} leaked into best");
+            assert!(worst.get(hidden).is_none(), "{hidden} leaked into worst");
         }
         let without = export_team_json(
             schemas,
             &cache(vec![player(schemas, 1, 42, 120, 180, &[])]),
             42,
             ExportField::Name,
+            false,
             false,
             None,
         )
@@ -565,6 +804,7 @@ mod tests {
             42,
             ExportField::Name,
             false,
+            false,
             None,
         )
         .unwrap();
@@ -579,6 +819,7 @@ mod tests {
             &cache(vec![no_height]),
             42,
             ExportField::Name,
+            false,
             false,
             None,
         )
@@ -616,58 +857,191 @@ mod tests {
                 ("stamina", 4),
             ],
         );
-        let json =
-            export_team_json(schemas, &cache(vec![p]), 42, ExportField::Name, false, None).unwrap();
+        let json = export_team_json(
+            schemas,
+            &cache(vec![p]),
+            42,
+            ExportField::Name,
+            false,
+            false,
+            None,
+        )
+        .unwrap();
         let value: serde_json::Value = serde_json::from_str(&json).unwrap();
         let row = &value[0];
         assert_eq!(row["position"], "GK");
-        let best = row["bestAttributes"].as_array().unwrap();
+        let best = row["bestAttributes"].as_object().unwrap();
         assert_eq!(best.len(), 10);
-        assert_eq!(
-            &best[..4],
-            [
-                "Handling: 19/20",
-                "Reflexes: 18/20",
-                "Pace: 17/20",
-                "Passing: 16/20",
-            ]
-        );
-        assert!(
-            best[4..]
-                .iter()
-                .all(|value| value.as_str().unwrap().ends_with(": 10/20"))
-        );
-        let worst = row["worstAttributes"].as_array().unwrap();
+        assert_eq!(best["handling"], 19);
+        assert_eq!(best["reflexes"], 18);
+        assert_eq!(best["pace"], 17);
+        assert_eq!(best["passing"], 16);
+        assert_eq!(best.values().filter(|value| **value == 10).count(), 6);
+        let worst = row["worstAttributes"].as_object().unwrap();
         assert_eq!(worst.len(), 7);
-        assert_eq!(&worst[..2], ["Balance: 3/20", "Stamina: 4/20"]);
-        assert!(
-            worst[2..]
-                .iter()
-                .all(|value| value.as_str().unwrap().ends_with(": 10/20"))
-        );
+        assert_eq!(worst["balance"], 3);
+        assert_eq!(worst["stamina"], 4);
+        assert_eq!(worst.values().filter(|value| **value == 10).count(), 5);
         for outfield in [
-            "Crossing",
-            "Dribbling",
-            "Finishing",
-            "Technique",
-            "First Touch",
-            "Marking",
-            "Corners",
-            "Free Kicks",
-            "Long Throws",
-            "Penalty Taking",
+            "crossing",
+            "dribbling",
+            "finishing",
+            "technique",
+            "firstTouch",
+            "marking",
+            "corners",
+            "freeKicks",
+            "longThrows",
+            "penaltyTaking",
         ] {
+            assert!(best.get(outfield).is_none(), "{outfield} leaked into best");
             assert!(
-                !best
-                    .iter()
-                    .any(|value| value.as_str().unwrap().starts_with(outfield))
-            );
-            assert!(
-                !worst
-                    .iter()
-                    .any(|value| value.as_str().unwrap().starts_with(outfield))
+                worst.get(outfield).is_none(),
+                "{outfield} leaked into worst"
             );
         }
+    }
+
+    #[test]
+    fn full_export_groups_all_attribute_categories() {
+        let schemas = GameBuild::FM27_STEAM.schemas();
+        let p = player(
+            schemas,
+            1,
+            42,
+            120,
+            180,
+            &[
+                ("passing", 16),
+                ("free_kicks", 18),
+                ("handling", 7),
+                ("consistency", 20),
+                ("p_versatility", 15),
+                ("pos_st", 20),
+                ("p_professionalism", 20),
+            ],
+        );
+        let json = export_team_json(
+            schemas,
+            &cache(vec![p]),
+            42,
+            ExportField::Name,
+            false,
+            true,
+            None,
+        )
+        .unwrap();
+        let value: serde_json::Value = serde_json::from_str(&json).unwrap();
+        let row = &value[0];
+        assert!(row.get("bestAttributes").is_none());
+        assert!(row.get("worstAttributes").is_none());
+        let technical = row["technicalAttributes"].as_object().unwrap();
+        assert_eq!(technical["passing"], 16);
+        assert_eq!(technical["freeKicks"], 18);
+        assert!(technical.contains_key("crossing"));
+        let goalkeeping = row["goalkeepingAttributes"].as_object().unwrap();
+        assert_eq!(goalkeeping["handling"], 7);
+        assert_eq!(goalkeeping.len(), 11);
+        let mental = row["mentalAttributes"].as_object().unwrap();
+        assert!(mental.contains_key("determination"));
+        let physical = row["physicalAttributes"].as_object().unwrap();
+        assert!(physical.contains_key("pace"));
+        let hidden = row["hiddenAttributes"].as_object().unwrap();
+        assert_eq!(hidden["consistency"], 20);
+        assert_eq!(hidden["injuryProneness"], 10);
+        assert_eq!(hidden["importantMatches"], 10);
+        assert_eq!(hidden["dirtiness"], 10);
+        assert_eq!(hidden["versatility"], 15);
+        assert_eq!(hidden.len(), 5);
+        // Personality fields are not part of the requested attribute groups.
+        assert!(hidden.get("professionalism").is_none());
+        assert!(row.get("personalityAttributes").is_none());
+    }
+
+    #[test]
+    fn full_export_csv_is_flat_with_attribute_columns() {
+        let schemas = GameBuild::FM27_STEAM.schemas();
+        let p = player(
+            schemas,
+            1,
+            42,
+            120,
+            180,
+            &[
+                ("passing", 16),
+                ("free_kicks", 18),
+                ("handling", 7),
+                ("consistency", 20),
+                ("p_versatility", 15),
+                ("pos_st", 20),
+            ],
+        );
+        let csv = export_team_csv(
+            schemas,
+            &cache(vec![p]),
+            42,
+            ExportField::Name,
+            true,
+            Some(GameDate {
+                day: 200,
+                year: 2026,
+            }),
+        )
+        .unwrap();
+        let lines: Vec<&str> = csv.lines().collect();
+        assert_eq!(lines.len(), 2);
+        let header: Vec<&str> = lines[0].split(',').collect();
+        let row: Vec<&str> = lines[1].split(',').collect();
+        assert_eq!(header.len(), row.len());
+        assert!(!header.iter().any(|column| column.ends_with("Attributes")));
+        let column = |name: &str| {
+            let index = header
+                .iter()
+                .position(|column| *column == name)
+                .unwrap_or_else(|| panic!("missing column {name}"));
+            row[index]
+        };
+        assert_eq!(column("name"), "Player 1");
+        assert_eq!(column("age"), "26");
+        assert_eq!(column("position"), "ST");
+        assert_eq!(column("passing"), "16");
+        assert_eq!(column("freeKicks"), "18");
+        assert_eq!(column("handling"), "7");
+        assert_eq!(column("pace"), "10");
+        assert_eq!(column("consistency"), "20");
+        assert_eq!(column("injuryProneness"), "10");
+        assert_eq!(column("versatility"), "15");
+        assert_eq!(column("nationality"), "Testland");
+        assert_eq!(column("cityOfBirth"), "Testville");
+        assert_eq!(column("height"), "180");
+        assert_eq!(column("ca"), "120");
+        assert_eq!(column("pa"), "180");
+
+        // Without CA/PA the columns are omitted entirely.
+        let plain = export_team_csv(
+            schemas,
+            &cache(vec![player(schemas, 2, 42, 120, 180, &[])]),
+            42,
+            ExportField::Name,
+            false,
+            None,
+        )
+        .unwrap();
+        let header = plain.lines().next().unwrap();
+        assert!(
+            !header
+                .split(',')
+                .any(|column| column == "ca" || column == "pa")
+        );
+        assert_eq!(plain.lines().nth(1).unwrap().split(',').nth(1), Some(""));
+    }
+
+    #[test]
+    fn csv_fields_are_quoted_when_needed() {
+        assert_eq!(csv_field("plain"), "plain");
+        assert_eq!(csv_field("a,b"), "\"a,b\"");
+        assert_eq!(csv_field("a\"b"), "\"a\"\"b\"");
+        assert_eq!(csv_field("a\nb"), "\"a\nb\"");
     }
 
     #[test]
@@ -679,7 +1053,7 @@ mod tests {
             player(schemas, 3, 99, 250, 250, &[]),
         ]);
         let names = |field| {
-            export_rows(schemas, &cache, 42, field, false, None)
+            export_rows(schemas, &cache, 42, field, false, false, None)
                 .into_iter()
                 .map(|row| row.name)
                 .collect::<Vec<_>>()
