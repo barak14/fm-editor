@@ -135,7 +135,7 @@ class ReleaseTests(unittest.TestCase):
                 self.assertEqual(json.loads(entries["BUILD-INFO.json"]), {
                     "version": "2.3.4", "target": target, "commit": self.commit, "profile": "release",
                 })
-                self.assertIn(f"https://github.com/simonevazzana/fm-editor/commit/{self.commit}", entries["SOURCE.txt"].decode())
+                self.assertIn(f"https://github.com/barak14/fm-editor/commit/{self.commit}", entries["SOURCE.txt"].decode())
                 self.assertIn(source.name, entries["SOURCE.txt"].decode())
                 self.assertIn(f"/archive/{self.commit}.tar.gz", entries["SOURCE.txt"].decode())
                 with tarfile.open(source) as archive:

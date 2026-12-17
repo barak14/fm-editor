@@ -44,7 +44,7 @@ class WindowsInstallerTests(unittest.TestCase):
             "fm-editor.exe": b"MZ fixture application",
             "BUILD-INFO.json": json.dumps({"version": VERSION, "target": windows.TARGET,
                                             "commit": COMMIT, "profile": "release"}).encode(),
-            "SOURCE.txt": f"https://github.com/simonevazzana/fm-editor/commit/{COMMIT}\n".encode(),
+            "SOURCE.txt": f"https://github.com/barak14/fm-editor/commit/{COMMIT}\n".encode(),
         })
         self.write_archive()
         self.manifest_dir = self.root / "release manifests"

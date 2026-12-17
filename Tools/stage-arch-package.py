@@ -47,7 +47,7 @@ def stage(archive: Path, checksums: Path, commit: str, version: str, output_dir:
         payload = temporary / "payload"
         extract_portable(snapshot, payload, expected_target="x86_64-unknown-linux-gnu",
                          expected_version=version, expected_commit=commit)
-        source_url = f"https://github.com/simonevazzana/fm-editor/commit/{commit}"
+        source_url = f"https://github.com/barak14/fm-editor/commit/{commit}"
         if source_url not in (payload / "SOURCE.txt").read_text(encoding="utf-8").split():
             raise ValueError("Portable source identity does not match the requested commit")
         if not (payload / "docs").is_dir() or not any((payload / "docs").rglob("*")):

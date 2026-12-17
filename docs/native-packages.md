@@ -60,7 +60,7 @@ sudo pacman -R fm-editor-bin
 User preferences are not removed. The package has **no installation hooks that
 change capabilities, ptrace settings or game permissions**. If attachment fails
 with a memory-access error, review the
-[Linux setup instructions](https://github.com/simonevazzana/fm-editor/blob/v0.5.1/README.md#linux--proton)
+[Linux setup instructions](https://github.com/barak14/fm-editor/blob/v0.5.1/README.md#linux--proton)
 before making security changes. For the native package, the executable path is
 `/usr/bin/fm-editor`, not a `target/release` path. Do not run the whole GUI as root
 as a default workaround.

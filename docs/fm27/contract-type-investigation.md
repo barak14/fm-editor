@@ -35,7 +35,7 @@ also disabled on Linux/Proton. Neither compatibility checks nor localhost bindin
 were relaxed.
 
 The baseline was clean at `23b94fbada6d4acb860d72dfcdd5ab776e90f827`, origin
-`git@github.com:simonevazzana/fm-editor.git`. Investigation and implementation use a
+`git@github.com:barak14/fm-editor.git`. Investigation and implementation use a
 separate feature worktree. No game update, speculative discovery write, save-file
 parser, contract copying, Steam achievement or editor-history manipulation was used.
 

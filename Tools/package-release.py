@@ -19,7 +19,7 @@ import zipfile
 
 TARGETS = {"x86_64-pc-windows-msvc", "x86_64-unknown-linux-gnu"}
 ROOT_FILES = ("README.md", "LICENSE", "CHANGELOG.md", "AGENTS.md", "ROADMAP.md")
-SOURCE_URL = "https://github.com/simonevazzana/fm-editor"
+SOURCE_URL = "https://github.com/barak14/fm-editor"
 
 
 class PackageError(Exception):

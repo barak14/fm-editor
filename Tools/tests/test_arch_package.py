@@ -45,7 +45,7 @@ class ArchStagingTests(unittest.TestCase):
             "README.md", "LICENSE", "CHANGELOG.md", "AGENTS.md", "ROADMAP.md")}
         self.files.update({
             "fm-editor": b"\x7fELFfixture",
-            "SOURCE.txt": f"Corresponding source for this release: https://github.com/simonevazzana/fm-editor/commit/{COMMIT}\n".encode(),
+            "SOURCE.txt": f"Corresponding source for this release: https://github.com/barak14/fm-editor/commit/{COMMIT}\n".encode(),
             "docs/guide.md": b"guide\n",
             "docs/screenshots/example.png": b"image fixture",
         })

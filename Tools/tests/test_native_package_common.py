@@ -32,7 +32,7 @@ class NativeInputTests(unittest.TestCase):
         info = {"version": VERSION, "target": target, "commit": COMMIT, "profile": "release"}
         entries = {name: (f"Document {name}\n".encode(), 0o644) for name in common.ROOT_FILES}
         entries.update({"BUILD-INFO.json": (json.dumps(info).encode(), 0o644), executable: (magic + b" fixture", 0o755), "docs/guide.md": (b"guide", 0o644)})
-        entries["SOURCE.txt"] = (f"Source: https://github.com/simonevazzana/fm-editor/commit/{COMMIT}\n".encode(), 0o644)
+        entries["SOURCE.txt"] = (f"Source: https://github.com/barak14/fm-editor/commit/{COMMIT}\n".encode(), 0o644)
         if update:
             update(entries)
         rows = [(f"fm-editor-{VERSION}/" + name, value) for name, value in entries.items()]
@@ -153,7 +153,7 @@ class CanonicalInputTests(unittest.TestCase):
     def test_canonical_inputs_preserve_executable_and_are_deterministic(self):
         for target in (WINDOWS, LINUX):
             executable, _ = common.TARGETS[target]
-            source = f"Source: https://github.com/simonevazzana/fm-editor/commit/{COMMIT}\nArchive: fm-editor-{VERSION}-source-{COMMIT}.tar.gz\n".encode()
+            source = f"Source: https://github.com/barak14/fm-editor/commit/{COMMIT}\nArchive: fm-editor-{VERSION}-source-{COMMIT}.tar.gz\n".encode()
             raw, _, entries = self.fixture(target, update=lambda e: e.__setitem__("SOURCE.txt", (source, 0o644)))
             digest = hashlib.sha256(entries[executable][0]).hexdigest()
             outputs = [self.root / f"{target}-{i}" for i in range(2)]

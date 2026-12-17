@@ -6,7 +6,7 @@ change game/system permissions. Its token has read-only repository permissions.
 
 ## Download a test build
 
-1. Open [Actions](https://github.com/simonevazzana/fm-editor/actions), choose **Build and
+1. Open [Actions](https://github.com/barak14/fm-editor/actions), choose **Build and
    package**, and select a successful run for the intended branch and commit.
 2. Download `fm-editor-x86_64-pc-windows-msvc` for Windows or
    `fm-editor-x86_64-unknown-linux-gnu` for Linux. GitHub requires a signed-in account

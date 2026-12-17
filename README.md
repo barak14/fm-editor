@@ -124,7 +124,7 @@ its own schema.
 
 ## Test-build downloads
 
-The **Build and package** workflow in [GitHub Actions](https://github.com/simonevazzana/fm-editor/actions)
+The **Build and package** workflow in [GitHub Actions](https://github.com/barak14/fm-editor/actions)
 builds Windows x86-64 ZIP and Linux x86-64 tar.gz test packages, with matching source
 archives and SHA-256 checksums. Select a successful run for the intended commit and
 download its platform artifact (GitHub sign-in required; artifacts expire after 14 days).

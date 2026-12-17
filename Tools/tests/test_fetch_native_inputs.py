@@ -65,14 +65,14 @@ class FetchNativeTests(unittest.TestCase):
     def gh(self, *args):
         self.calls.append(args)
         if args[0] == "api":
-            self.assertEqual(args, ("api", "repos/simonevazzana/fm-editor/commits/v0.1.0", "--jq", ".sha"))
+            self.assertEqual(args, ("api", "repos/barak14/fm-editor/commits/v0.1.0", "--jq", ".sha"))
             return self.commit
         if args[:2] == ("run", "view"):
-            self.assertEqual(args, ("run", "view", str(RUN), "--repo", "simonevazzana/fm-editor",
+            self.assertEqual(args, ("run", "view", str(RUN), "--repo", "barak14/fm-editor",
                                     "--json", "headSha,status,conclusion,workflowName"))
             return json.dumps(self.build)
         if args[:2] == ("run", "download"):
-            self.assertEqual(args[2:5], (str(RUN), "--repo", "simonevazzana/fm-editor"))
+            self.assertEqual(args[2:5], (str(RUN), "--repo", "barak14/fm-editor"))
             target = args[args.index("--name") + 1].removeprefix("fm-editor-")
             self.assertIn(target, fetcher.TARGETS)
             if self.expired:
@@ -105,7 +105,7 @@ class FetchNativeTests(unittest.TestCase):
         return {}
 
     def fetch(self):
-        return fetcher.fetch("v0.1.0", "simonevazzana/fm-editor", self.output)
+        return fetcher.fetch("v0.1.0", "barak14/fm-editor", self.output)
 
     def assert_clean_failure(self, message):
         with self.assertRaisesRegex(ValueError, message):
@@ -124,13 +124,13 @@ class FetchNativeTests(unittest.TestCase):
         for name, digest in info["archives"].items():
             self.assertEqual(fetcher.verify_checksum(self.output / name, self.output / "SHA256SUMS"), digest)
         self.assertEqual([call[:2] for call in self.calls],
-                         [("api", "repos/simonevazzana/fm-editor/commits/v0.1.0"),
+                         [("api", "repos/barak14/fm-editor/commits/v0.1.0"),
                           ("run", "view"), ("run", "download"), ("run", "download")])
         self.assertEqual(list(self.root.glob(".native-fetch-*")), [])
 
     def test_bad_input_never_uses_network(self):
-        for tag, repository in [("v0.1.0;bad", "simonevazzana/fm-editor"), ("v0.1.0", "../bad"),
-                                ("0.1.0", "simonevazzana/fm-editor"), ("v0.1.0", "-bad/repo")]:
+        for tag, repository in [("v0.1.0;bad", "barak14/fm-editor"), ("v0.1.0", "../bad"),
+                                ("0.1.0", "barak14/fm-editor"), ("v0.1.0", "-bad/repo")]:
             with self.subTest(tag=tag, repository=repository), self.assertRaises(ValueError):
                 fetcher.fetch(tag, repository, self.output)
         self.assertEqual(self.calls, [])

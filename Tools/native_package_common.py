@@ -131,7 +131,7 @@ def extract_portable(
         "commit": expected_commit, "profile": "release",
     }.items()):
         raise ValueError("Portable build identity/profile does not match the requested release")
-    source_url = f"https://github.com/simonevazzana/fm-editor/commit/{expected_commit}".encode()
+    source_url = f"https://github.com/barak14/fm-editor/commit/{expected_commit}".encode()
     if source_url not in entries["SOURCE.txt"][0]:
         raise ValueError("Portable source provenance does not match the requested release")
     if not entries[executable][0].startswith(magic):
