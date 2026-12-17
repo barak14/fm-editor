@@ -13,8 +13,8 @@
 //! read from the PE section table in the process's memory, so it finds the
 //! arrays wherever a build put them.
 
-use fm_exporter::process::FmProcess;
-use fm_exporter::process::layout_detect::sections;
+use fm_editor::process::FmProcess;
+use fm_editor::process::layout_detect::sections;
 
 const IMAGE_SCN_MEM_EXECUTE: u32 = 0x2000_0000;
 const IMAGE_SCN_MEM_WRITE: u32 = 0x8000_0000;
