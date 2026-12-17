@@ -97,6 +97,11 @@ struct ExportedPlayer {
     physical_attributes: Option<AttributeMap>,
     #[serde(rename = "hiddenAttributes", skip_serializing_if = "Option::is_none")]
     hidden_attributes: Option<AttributeMap>,
+    #[serde(
+        rename = "personalityAttributes",
+        skip_serializing_if = "Option::is_none"
+    )]
+    personality_attributes: Option<AttributeMap>,
     nationality: String,
     #[serde(rename = "cityOfBirth")]
     city_of_birth: String,
@@ -197,6 +202,7 @@ struct GroupedAttributes {
     mental: Vec<(String, u8)>,
     physical: Vec<(String, u8)>,
     hidden: Vec<(String, u8)>,
+    personality: Vec<(String, u8)>,
 }
 
 fn full_attributes(
@@ -209,6 +215,7 @@ fn full_attributes(
         mental: Vec::new(),
         physical: Vec::new(),
         hidden: Vec::new(),
+        personality: Vec::new(),
     };
     for field in schemas
         .player_fields
@@ -225,6 +232,7 @@ fn full_attributes(
             Category::Mental => &mut groups.mental,
             Category::Physical => &mut groups.physical,
             Category::Hidden => &mut groups.hidden,
+            Category::Personality => &mut groups.personality,
             _ => continue,
         };
         target.push((attribute_key(field.key), value));
@@ -281,6 +289,7 @@ fn export_rows(
                 mental_attributes,
                 physical_attributes,
                 hidden_attributes,
+                personality_attributes,
             ) = if full_export {
                 let groups = full_attributes(schemas, p);
                 (
@@ -289,9 +298,10 @@ fn export_rows(
                     Some(AttributeMap(groups.mental)),
                     Some(AttributeMap(groups.physical)),
                     Some(AttributeMap(groups.hidden)),
+                    Some(AttributeMap(groups.personality)),
                 )
             } else {
-                (None, None, None, None, None)
+                (None, None, None, None, None, None)
             };
             ExportedPlayer {
                 name: if p.name.trim().is_empty() {
@@ -308,6 +318,7 @@ fn export_rows(
                 mental_attributes,
                 physical_attributes,
                 hidden_attributes,
+                personality_attributes,
                 nationality: p
                     .nationality
                     .clone()
@@ -400,6 +411,7 @@ fn full_attribute_columns(schemas: &'static ReleaseLayout) -> Vec<String> {
                     | Category::Physical
                     | Category::Goalkeeping
                     | Category::Hidden
+                    | Category::Personality
             )
         })
         .map(|field| attribute_key(field.key))
@@ -437,6 +449,7 @@ pub fn export_team_csv(
             &row.mental_attributes,
             &row.physical_attributes,
             &row.hidden_attributes,
+            &row.personality_attributes,
         ] {
             if let Some(map) = group {
                 for (key, value) in &map.0 {
@@ -953,9 +966,11 @@ mod tests {
         assert_eq!(hidden["dirtiness"], 10);
         assert_eq!(hidden["versatility"], 15);
         assert_eq!(hidden.len(), 5);
-        // Personality fields are not part of the requested attribute groups.
+        // Personality fields live in their own group rather than hidden.
         assert!(hidden.get("professionalism").is_none());
-        assert!(row.get("personalityAttributes").is_none());
+        let personality = row["personalityAttributes"].as_object().unwrap();
+        assert_eq!(personality["professionalism"], 20);
+        assert_eq!(personality["ambition"], 10);
     }
 
     #[test]
@@ -973,6 +988,7 @@ mod tests {
                 ("handling", 7),
                 ("consistency", 20),
                 ("p_versatility", 15),
+                ("p_professionalism", 20),
                 ("pos_st", 20),
             ],
         );
@@ -1011,6 +1027,7 @@ mod tests {
         assert_eq!(column("consistency"), "20");
         assert_eq!(column("injuryProneness"), "10");
         assert_eq!(column("versatility"), "15");
+        assert_eq!(column("professionalism"), "20");
         assert_eq!(column("nationality"), "Testland");
         assert_eq!(column("cityOfBirth"), "Testville");
         assert_eq!(column("height"), "180");
