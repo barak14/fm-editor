@@ -1,11 +1,11 @@
-//! Main binary — thin wrapper around `fm_editor::app::FmExporterApp`.
+//! Main binary — thin wrapper around `fm_editor::app::FmEditorApp`.
 //! All shared code lives in the library crate at `src/lib.rs`.
 
 // Suppress the console window in release builds. Debug builds keep it so
 // panics and stderr remain visible in the terminal.
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
-use fm_editor::app::FmExporterApp;
+use fm_editor::app::FmEditorApp;
 use fm_editor::settings::AppSettings;
 
 fn main() -> eframe::Result {
@@ -94,7 +94,7 @@ fn main() -> eframe::Result {
         "FM Editor",
         options,
         Box::new(move |cc| {
-            let app = FmExporterApp::new(cc)
+            let app = FmEditorApp::new(cc)
                 .with_branch(branch)
                 .with_policy_trial(args.iter().any(|a| a == "--enable-policy-trial"));
             #[cfg(debug_assertions)]

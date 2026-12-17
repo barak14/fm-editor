@@ -1,4 +1,4 @@
-//! FmExporterApp — main application state and eframe::App implementation.
+//! FmEditorApp — main application state and eframe::App implementation.
 
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
@@ -119,7 +119,7 @@ pub struct EntityTab {
 // App state
 // ---------------------------------------------------------------------------
 
-pub struct FmExporterApp {
+pub struct FmEditorApp {
     // Navigation
     active_page: Page,
 
@@ -208,7 +208,7 @@ pub struct FmExporterApp {
     mcp_state: Option<std::sync::Arc<crate::debug::DebugState>>,
 }
 
-impl FmExporterApp {
+impl FmEditorApp {
     pub fn new(cc: &eframe::CreationContext<'_>) -> Self {
         let settings = AppSettings::load();
         cc.egui_ctx.set_visuals(settings.theme.visuals());
@@ -923,7 +923,7 @@ impl FmExporterApp {
 // eframe::App
 // ---------------------------------------------------------------------------
 
-impl eframe::App for FmExporterApp {
+impl eframe::App for FmEditorApp {
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
         // Apply deferred window resize — must happen the frame AFTER
         // set_zoom_factor so the new pixels_per_point is already active.
@@ -2198,7 +2198,7 @@ mod tests {
     use super::*;
     #[test]
     fn layout_rejection_suppresses_only_the_rejected_pid() {
-        let mut app = FmExporterApp::from_settings(AppSettings::default());
+        let mut app = FmEditorApp::from_settings(AppSettings::default());
         app.conn = ConnState::Ready(123);
         app.attached_build = Some(GameBuild::FM27_STEAM);
         app.reject_layout(123, "Player decoding failed".into());
@@ -2224,7 +2224,7 @@ mod tests {
 
     #[test]
     fn reconnect_clears_layout_rejection() {
-        let mut app = FmExporterApp::from_settings(AppSettings::default());
+        let mut app = FmEditorApp::from_settings(AppSettings::default());
         app.reject_layout(123, "Player decoding failed".into());
         app.request_attach(Some(123));
         assert!(app.rejected_pids.is_empty());
@@ -2232,7 +2232,7 @@ mod tests {
 
     #[test]
     fn save_wait_notice_applies_only_while_that_process_waits_and_clears_on_change() {
-        let mut app = FmExporterApp::from_settings(AppSettings::default());
+        let mut app = FmEditorApp::from_settings(AppSettings::default());
         app.conn = ConnState::Ready(123);
         app.receive_save_not_found(123, "no save".into());
         assert!(app.save_wait_notice.is_none());
@@ -2247,7 +2247,7 @@ mod tests {
 
     #[test]
     fn multiple_layout_rejections_survive_discovery_errors_and_are_pruned_on_success() {
-        let mut app = FmExporterApp::from_settings(AppSettings::default());
+        let mut app = FmEditorApp::from_settings(AppSettings::default());
         app.reject_layout(123, "players failed".into());
         app.reject_layout(456, "clubs failed".into());
         let game = |pid| RunningGame {
@@ -2272,7 +2272,7 @@ mod tests {
 
     #[test]
     fn detected_waiting_label_keeps_observed_storefront() {
-        let mut app = FmExporterApp::from_settings(AppSettings::default());
+        let mut app = FmEditorApp::from_settings(AppSettings::default());
         app.conn = ConnState::WaitingForSave(123);
         app.attached_build = Some(GameBuild::detected(
             GameBuild::FM27_STEAM.recorded,
@@ -2627,9 +2627,9 @@ mod edit_history_integration_tests {
     use super::*;
     use crate::edit_history::{ActionStatus, EditGroup};
 
-    fn test_app(bytes: &[u8]) -> FmExporterApp {
+    fn test_app(bytes: &[u8]) -> FmEditorApp {
         // No eframe context, disk preferences, attach, reads or writes to a game.
-        let mut app = FmExporterApp::from_settings(AppSettings::default());
+        let mut app = FmEditorApp::from_settings(AppSettings::default());
         app.auto_connect = false;
         app.active_page = Page::ClubSearch;
         app.conn = ConnState::Ready(123);
@@ -2672,7 +2672,7 @@ mod edit_history_integration_tests {
         }
     }
 
-    fn submit_edits(app: &mut FmExporterApp, edits: Vec<field_widget::FieldEdit>) -> Vec<u64> {
+    fn submit_edits(app: &mut FmEditorApp, edits: Vec<field_widget::FieldEdit>) -> Vec<u64> {
         app.change_history
             .submit(club_identity(), history_actions(edits))
             .into_iter()
@@ -2683,7 +2683,7 @@ mod edit_history_integration_tests {
             .collect()
     }
 
-    fn assert_club_bytes(app: &FmExporterApp, expected: &[u8]) {
+    fn assert_club_bytes(app: &FmEditorApp, expected: &[u8]) {
         assert_eq!(app.selected_club.as_ref().unwrap().raw, expected);
         assert_eq!(app.club_snapshots[&0x20000].raw, expected);
     }
