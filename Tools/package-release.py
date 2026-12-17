@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Package a clean, already-built fm-exporter checkout (Python 3.10+)."""
+"""Package a clean, already-built fm-editor checkout (Python 3.10+)."""
 
 from __future__ import annotations
 
@@ -19,7 +19,7 @@ import zipfile
 
 TARGETS = {"x86_64-pc-windows-msvc", "x86_64-unknown-linux-gnu"}
 ROOT_FILES = ("README.md", "LICENSE", "CHANGELOG.md", "AGENTS.md", "ROADMAP.md")
-SOURCE_URL = "https://github.com/simonevazzana/fm-exporter"
+SOURCE_URL = "https://github.com/simonevazzana/fm-editor"
 
 
 class PackageError(Exception):
@@ -53,14 +53,14 @@ def package_version(root: Path) -> str:
         metadata = json.loads(raw)
         packages = [
             package for package in metadata["packages"]
-            if package["name"] == "fm-exporter"
+            if package["name"] == "fm-editor"
             and Path(package["manifest_path"]).resolve() == (root / "Cargo.toml").resolve()
         ]
         version = packages[0]["version"] if len(packages) == 1 else None
     except (ValueError, KeyError, TypeError) as exc:
         raise PackageError("Invalid cargo metadata.") from exc
     if not isinstance(version, str) or not re.fullmatch(r"[0-9A-Za-z][0-9A-Za-z.+-]*", version):
-        raise PackageError("Cargo metadata must identify the root fm-exporter package and version.")
+        raise PackageError("Cargo metadata must identify the root fm-editor package and version.")
     return version
 
 
@@ -113,15 +113,15 @@ def package(root: Path, target: str, output_dir: Path) -> list[Path]:
     commit = checkout(root)
     version = package_version(root)
     windows = target == "x86_64-pc-windows-msvc"
-    executable = "fm-exporter.exe" if windows else "fm-exporter"
+    executable = "fm-editor.exe" if windows else "fm-editor"
     binary = root / "target" / target / "release" / executable
     if binary.is_symlink() or not binary.is_file():
         raise PackageError(f"Missing regular release binary: {binary}")
     mode = stat.S_IMODE(binary.stat().st_mode)
     if not windows and not mode & 0o111:
         raise PackageError(f"Linux release binary is not executable: {binary}")
-    prefix = f"fm-exporter-{version}-{target}-{commit}"
-    source_prefix = f"fm-exporter-{version}-source-{commit}"
+    prefix = f"fm-editor-{version}-{target}-{commit}"
+    source_prefix = f"fm-editor-{version}-source-{commit}"
     names = [prefix + (".zip" if windows else ".tar.gz"), source_prefix + ".tar.gz", "SHA256SUMS"]
     output_dir = output_dir.resolve()
     output_dir.mkdir(parents=True, exist_ok=True)

@@ -20,9 +20,9 @@ PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 OutputDir={#OutputDir}
-OutputBaseFilename=fm-exporter-{#AppVersion}-windows-x64-setup
-SetupIconFile={#SourcePath}..\assets\fm-exporter.ico
-UninstallDisplayIcon={app}\fm-exporter.ico
+OutputBaseFilename=fm-editor-{#AppVersion}-windows-x64-setup
+SetupIconFile={#SourcePath}..\assets\fm-editor.ico
+UninstallDisplayIcon={app}\fm-editor.ico
 Uninstallable=yes
 Compression=lzma2
 SolidCompression=yes
@@ -33,11 +33,11 @@ Name: "desktopicon"; Description: "Create a desktop shortcut"; GroupDescription:
 
 [Files]
 Source: "{#PayloadDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
-Source: "{#SourcePath}..\assets\fm-exporter.ico"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#SourcePath}..\assets\fm-editor.ico"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
-Name: "{group}\FM Exporter"; Filename: "{app}\fm-exporter.exe"; IconFilename: "{app}\fm-exporter.ico"
-Name: "{userdesktop}\FM Exporter"; Filename: "{app}\fm-exporter.exe"; IconFilename: "{app}\fm-exporter.ico"; Tasks: desktopicon
+Name: "{group}\FM Exporter"; Filename: "{app}\fm-editor.exe"; IconFilename: "{app}\fm-editor.ico"
+Name: "{userdesktop}\FM Exporter"; Filename: "{app}\fm-editor.exe"; IconFilename: "{app}\fm-editor.ico"; Tasks: desktopicon
 
 ; No [Run], registry, or AppData cleanup: installation never launches the app,
 ; requests elevation, or removes settings stored outside the install directory.

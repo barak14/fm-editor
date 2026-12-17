@@ -1146,7 +1146,7 @@ mod tests {
 
     #[test]
     fn module_hash_reads_only_the_header() {
-        let dir = std::env::temp_dir().join(format!("fm-exporter-hash-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("fm-editor-hash-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let short = dir.join("short.bin");
         let long = dir.join("long.bin");

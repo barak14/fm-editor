@@ -16,7 +16,7 @@ from native_package_common import extract_portable, verify_checksum
 
 
 ROOT = Path(__file__).resolve().parents[1]
-SCRIPT = ROOT / "packaging/windows/fm-exporter.iss"
+SCRIPT = ROOT / "packaging/windows/fm-editor.iss"
 RELEASES_DIR = ROOT / "packaging/releases"
 TARGET = "x86_64-pc-windows-msvc"
 
@@ -47,12 +47,12 @@ def package(archive: Path, checksums: Path, commit: str, version: str,
     if not iscc.is_file():
         raise ValueError(f"ISCC compiler does not exist: {iscc}")
     output_dir = Path(output_dir).resolve()
-    output = output_dir / f"fm-exporter-{version}-windows-x64-setup.exe"
+    output = output_dir / f"fm-editor-{version}-windows-x64-setup.exe"
     if output.exists() or output.is_symlink():
         raise FileExistsError(f"Refusing to overwrite installer: {output}")
     target = release_target(version, commit)
     digest = verify_checksum(Path(archive), Path(checksums))
-    with tempfile.TemporaryDirectory(prefix="fm-exporter-windows-") as temporary:
+    with tempfile.TemporaryDirectory(prefix="fm-editor-windows-") as temporary:
         stage = Path(temporary).resolve()
         snapshot = stage / "portable.zip"
         shutil.copyfile(archive, snapshot)
@@ -63,7 +63,7 @@ def package(archive: Path, checksums: Path, commit: str, version: str,
         payload = stage / "payload"
         extract_portable(snapshot, payload, expected_target=TARGET,
                          expected_version=version, expected_commit=commit)
-        if hashlib.sha256((payload / "fm-exporter.exe").read_bytes()).hexdigest() != target["executable_sha256"]:
+        if hashlib.sha256((payload / "fm-editor.exe").read_bytes()).hexdigest() != target["executable_sha256"]:
             raise ValueError("Executable is not the pinned release; use the verified source-bundle native input")
         compiled = stage / "compiled"
         compiled.mkdir()

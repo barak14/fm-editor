@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Kill any running fm-exporter instance for this branch, rebuild from source,
+# Kill any running fm-editor instance for this branch, rebuild from source,
 # launch the new binary in the background, and report PID. The standard
 # "I changed something, show me the result" inner loop.
 #
@@ -22,13 +22,13 @@ else
   EXT=".exe"
 fi
 
-# Derive per-branch exe name. On main we keep the canonical fm-exporter;
+# Derive per-branch exe name. On main we keep the canonical fm-editor;
 # on any feature branch we use fme-<branch> (short prefix avoids the
 # Windows tasklist 25-char / Linux comm 15-char name truncation that
 # breaks process detection).
 BRANCH=$(git -C "$ROOT_DIR" rev-parse --abbrev-ref HEAD 2>/dev/null || echo "main")
 if [ "$BRANCH" = "main" ] || [ -z "$BRANCH" ]; then
-  EXE_STEM="fm-exporter"
+  EXE_STEM="fm-editor"
 else
   # Replace any slashes or underscores with hyphens for a clean filename.
   SAFE=$(echo "$BRANCH" | tr '/_' '-')
@@ -36,18 +36,18 @@ else
 fi
 EXE_FILE="${EXE_STEM}${EXT}"
 
-bash "$ROOT_DIR/Tools/kill-fm-exporter.sh" "$EXE_FILE"
+bash "$ROOT_DIR/Tools/kill-fm-editor.sh" "$EXE_FILE"
 
-echo "building fm-exporter..."
-if ! cargo build --manifest-path "$ROOT_DIR/Cargo.toml" --bin fm-exporter 2>&1 | tail -5; then
+echo "building fm-editor..."
+if ! cargo build --manifest-path "$ROOT_DIR/Cargo.toml" --bin fm-editor 2>&1 | tail -5; then
   echo "BUILD FAILED" >&2
   exit 1
 fi
 
 # Copy canonical binary to the branch-specific name so kill/detect
 # targets only this worktree's process.
-if [ "$EXE_STEM" != "fm-exporter" ]; then
-  cp "$ROOT_DIR/target/debug/fm-exporter$EXT" "$ROOT_DIR/target/debug/$EXE_FILE"
+if [ "$EXE_STEM" != "fm-editor" ]; then
+  cp "$ROOT_DIR/target/debug/fm-editor$EXT" "$ROOT_DIR/target/debug/$EXE_FILE"
 fi
 
 echo "launching $EXE_FILE..."

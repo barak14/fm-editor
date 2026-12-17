@@ -58,7 +58,7 @@ jobs:
           with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
               output.write(f"version={info['version']}\ncommit={info['commit']}\n")
           commit = subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip()
-          prefix = f"fm-exporter-{info['version']}-packaging-source"
+          prefix = f"fm-editor-{info['version']}-packaging-source"
           paths = ['LICENSE', '.gitattributes', 'packaging', 'Tools/native_package_common.py',
                    'Tools/fetch-native-inputs.py', 'Tools/package-windows.py',
                    'Tools/stage-arch-package.py', 'Tools/smoke-release.py',
@@ -122,7 +122,7 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $setup = Join-Path $env:RUNNER_TEMP 'innosetup-6.7.4.exe'
-          $compiler = Join-Path $env:RUNNER_TEMP 'fm-exporter-inno'
+          $compiler = Join-Path $env:RUNNER_TEMP 'fm-editor-inno'
           Invoke-WebRequest -Uri 'https://github.com/jrsoftware/issrc/releases/download/is-6_7_4/innosetup-6.7.4.exe' -OutFile $setup
           if ((Get-FileHash $setup -Algorithm SHA256).Hash.ToLowerInvariant() -ne 'a549929319f9120716677c685535ca4671e4b937b5fdc87e2585f32d8eb30e8c') {
             throw 'Inno Setup compiler SHA-256 mismatch'
@@ -132,7 +132,7 @@ jobs:
       - name: Compile per-user installer from the existing application ZIP
         shell: pwsh
         run: |
-          python Tools/package-windows.py --archive "dist/native-inputs/fm-exporter-${env:APP_VERSION}-windows-input.zip" --checksums dist/native-inputs/SHA256SUMS --commit "$env:APP_COMMIT" --version "$env:APP_VERSION" --output-dir dist/native-windows --iscc "$env:RUNNER_TEMP/fm-exporter-inno/ISCC.exe"
+          python Tools/package-windows.py --archive "dist/native-inputs/fm-editor-${env:APP_VERSION}-windows-input.zip" --checksums dist/native-inputs/SHA256SUMS --commit "$env:APP_COMMIT" --version "$env:APP_VERSION" --output-dir dist/native-windows --iscc "$env:RUNNER_TEMP/fm-editor-inno/ISCC.exe"
       - name: Install, verify and uninstall the native package
         shell: pwsh
         env:
@@ -141,47 +141,47 @@ jobs:
           WGL_DISABLE_ERROR_DIALOGS: '1'
         run: |
           $ErrorActionPreference = 'Stop'
-          $install = Join-Path $env:RUNNER_TEMP 'fm-exporter-installed'
-          $settings = Join-Path $env:APPDATA 'fm-exporter/settings.json'
+          $install = Join-Path $env:RUNNER_TEMP 'fm-editor-installed'
+          $settings = Join-Path $env:APPDATA 'fm-editor/settings.json'
           New-Item -ItemType Directory -Force (Split-Path $settings) | Out-Null
           $sentinel = '{"installer-preserve-test":true}'
           [System.IO.File]::WriteAllText($settings, $sentinel)
-          $setup = (Resolve-Path "dist/native-windows/fm-exporter-${env:APP_VERSION}-windows-x64-setup.exe").Path
+          $setup = (Resolve-Path "dist/native-windows/fm-editor-${env:APP_VERSION}-windows-x64-setup.exe").Path
           $process = Start-Process $setup -Wait -PassThru -ArgumentList @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/SP-', "/DIR=`"$install`"")
-          if ($process.ExitCode -ne 0 -or !(Test-Path "$install/fm-exporter.exe")) { throw 'Application installation failed' }
+          if ($process.ExitCode -ne 0 -or !(Test-Path "$install/fm-editor.exe")) { throw 'Application installation failed' }
           $info = Get-Content "$install/BUILD-INFO.json" | ConvertFrom-Json
           if ($info.commit -ne $env:APP_COMMIT -or $info.version -ne $env:APP_VERSION) { throw 'Installed application identity mismatch' }
           $pins = Get-Content "packaging/releases/${env:RELEASE_TAG}.json" | ConvertFrom-Json
           $expectedExe = $pins.targets.'x86_64-pc-windows-msvc'.executable_sha256
-          if ((Get-FileHash "$install/fm-exporter.exe" -Algorithm SHA256).Hash.ToLowerInvariant() -ne $expectedExe) { throw 'Installer changed application binary bytes' }
+          if ((Get-FileHash "$install/fm-editor.exe" -Algorithm SHA256).Hash.ToLowerInvariant() -ne $expectedExe) { throw 'Installer changed application binary bytes' }
           $startLink = Join-Path ([Environment]::GetFolderPath('Programs')) 'FM Exporter/FM Exporter.lnk'
           $desktopLink = Join-Path ([Environment]::GetFolderPath('Desktop')) 'FM Exporter.lnk'
-          if (!(Test-Path $startLink) -or !(Test-Path "$install/fm-exporter.ico")) { throw 'Start Menu shortcut or icon missing' }
+          if (!(Test-Path $startLink) -or !(Test-Path "$install/fm-editor.ico")) { throw 'Start Menu shortcut or icon missing' }
           if (Test-Path $desktopLink) { throw 'Desktop shortcut must not be created by default' }
           $key = 'Software/Microsoft/Windows/CurrentVersion/Uninstall/{A8BB287F-FCC2-48EA-9FD9-8E65B616AA65}_is1'
           if (!(Test-Path "HKCU:/$key") -or (Test-Path "HKLM:/$key")) { throw 'Installer did not use per-user registration' }
           if ((Get-Content $settings -Raw) -ne $sentinel) { throw 'Installer changed user settings' }
-          $mesa = Join-Path $env:RUNNER_TEMP 'fm-exporter-mesa.7z'
-          $smoke = Join-Path $env:RUNNER_TEMP 'fm-exporter-installed-gl-smoke'
+          $mesa = Join-Path $env:RUNNER_TEMP 'fm-editor-mesa.7z'
+          $smoke = Join-Path $env:RUNNER_TEMP 'fm-editor-installed-gl-smoke'
           Invoke-WebRequest -Uri 'https://github.com/pal1000/mesa-dist-win/releases/download/26.2.4/mesa3d-26.2.4-release-msvc.7z' -OutFile $mesa
           if ((Get-FileHash $mesa -Algorithm SHA256).Hash.ToLowerInvariant() -ne '351fc8c8b695878ffb3eaa044b3ead08672a48b1a045e3c3e3975811df0f6695') { throw 'Mesa SHA-256 mismatch' }
           New-Item -ItemType Directory $smoke | Out-Null
           & 7z e $mesa 'x64/opengl32.dll' 'x64/libgallium_wgl.dll' "-o$smoke" -y
           if ($LASTEXITCODE -ne 0) { throw 'Mesa extraction failed' }
-          Copy-Item "$install/fm-exporter.exe" "$smoke/fm-exporter.exe"
-          if ((Get-FileHash "$install/fm-exporter.exe").Hash -ne (Get-FileHash "$smoke/fm-exporter.exe").Hash) { throw 'Smoke executable changed' }
-          python Tools/smoke-release.py --binary "$smoke/fm-exporter.exe"
+          Copy-Item "$install/fm-editor.exe" "$smoke/fm-editor.exe"
+          if ((Get-FileHash "$install/fm-editor.exe").Hash -ne (Get-FileHash "$smoke/fm-editor.exe").Hash) { throw 'Smoke executable changed' }
+          python Tools/smoke-release.py --binary "$smoke/fm-editor.exe"
           if ($LASTEXITCODE -ne 0) { throw 'Installed release startup failed' }
           $uninstall = Get-ChildItem $install -Filter 'unins*.exe' | Select-Object -First 1
           if (!$uninstall) { throw 'Uninstaller missing' }
           $process = Start-Process $uninstall.FullName -Wait -PassThru -ArgumentList @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART')
-          if ($process.ExitCode -ne 0 -or (Test-Path "$install/fm-exporter.exe") -or (Test-Path "HKCU:/$key")) { throw 'Uninstall failed' }
+          if ($process.ExitCode -ne 0 -or (Test-Path "$install/fm-editor.exe") -or (Test-Path "HKCU:/$key")) { throw 'Uninstall failed' }
           for ($i = 0; $i -lt 10 -and (Test-Path $install); $i++) { Start-Sleep -Milliseconds 500 }
           if ((Test-Path $install) -or (Test-Path $startLink) -or (Test-Path $desktopLink)) { throw 'Uninstall left application files or shortcuts behind' }
           if ((Get-Content $settings -Raw) -ne $sentinel) { throw 'Uninstall removed user settings' }
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: fm-exporter-windows-installer
+          name: fm-editor-windows-installer
           path: dist/native-windows/*
           if-no-files-found: error
           retention-days: 14
@@ -206,8 +206,8 @@ jobs:
           sed -i '/^NoExtract[[:space:]]*=/d' /etc/pacman.conf
           pacman -Syu --noconfirm --needed git python github-cli sudo desktop-file-utils xorg-server-xvfb xorg-xauth mesa
           useradd --create-home builder
-          printf 'builder ALL=(root) NOPASSWD: /usr/bin/pacman\n' > /etc/sudoers.d/fm-exporter-builder
-          chmod 440 /etc/sudoers.d/fm-exporter-builder
+          printf 'builder ALL=(root) NOPASSWD: /usr/bin/pacman\n' > /etc/sudoers.d/fm-editor-builder
+          chmod 440 /etc/sudoers.d/fm-editor-builder
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -220,45 +220,45 @@ jobs:
         run: python -m unittest discover -s Tools/tests -p 'test_*.py' -v
       - name: Stage pinned makepkg inputs
         run: |
-          python Tools/stage-arch-package.py --archive "dist/native-inputs/fm-exporter-$APP_VERSION-linux-input.tar" --checksums dist/native-inputs/SHA256SUMS --commit "$APP_COMMIT" --version "$APP_VERSION" --output-dir dist/arch-stage
+          python Tools/stage-arch-package.py --archive "dist/native-inputs/fm-editor-$APP_VERSION-linux-input.tar" --checksums dist/native-inputs/SHA256SUMS --commit "$APP_COMMIT" --version "$APP_VERSION" --output-dir dist/arch-stage
           chown -R builder:builder dist/arch-stage
       - name: Build Arch package without root
         run: |
           runuser -u builder -- bash -c 'set -e; cd "$1"; makepkg --syncdeps --noconfirm --cleanbuild; makepkg --printsrcinfo > .SRCINFO' _ "$PWD/dist/arch-stage"
           mkdir -p dist/native-arch
           cp dist/arch-stage/*.pkg.tar.zst dist/native-arch/
-          cp dist/arch-stage/PKGBUILD dist/arch-stage/.SRCINFO dist/arch-stage/fm-exporter.desktop dist/arch-stage/fm-exporter.svg dist/native-arch/
+          cp dist/arch-stage/PKGBUILD dist/arch-stage/.SRCINFO dist/arch-stage/fm-editor.desktop dist/arch-stage/fm-editor.svg dist/native-arch/
       - name: Install, verify and uninstall inside the ephemeral container
         run: |
-          sentinel=/home/builder/.config/fm-exporter/settings.json
-          install -d -o builder -g builder /home/builder/.config/fm-exporter
+          sentinel=/home/builder/.config/fm-editor/settings.json
+          install -d -o builder -g builder /home/builder/.config/fm-editor
           printf '{"package-preserve-test":true}' > "$sentinel"
           chown builder:builder "$sentinel"
-          cp "$sentinel" /tmp/fm-exporter-settings-original
+          cp "$sentinel" /tmp/fm-editor-settings-original
           pacman -U --noconfirm dist/native-arch/*.pkg.tar.zst
-          pacman -Qkk fm-exporter-bin
-          desktop-file-validate /usr/share/applications/fm-exporter.desktop
-          test -f /usr/share/icons/hicolor/scalable/apps/fm-exporter.svg
+          pacman -Qkk fm-editor-bin
+          desktop-file-validate /usr/share/applications/fm-editor.desktop
+          test -f /usr/share/icons/hicolor/scalable/apps/fm-editor.svg
           python - <<'PY'
           import json, os
           import hashlib
           from pathlib import Path
-          info=json.loads(Path('/usr/share/doc/fm-exporter-bin/BUILD-INFO.json').read_text())
+          info=json.loads(Path('/usr/share/doc/fm-editor-bin/BUILD-INFO.json').read_text())
           assert info['commit']==os.environ['APP_COMMIT']
           assert info['version']==os.environ['APP_VERSION']
           pins=json.loads(Path(f"packaging/releases/{os.environ['RELEASE_TAG']}.json").read_text())
-          assert hashlib.sha256(Path('/usr/bin/fm-exporter').read_bytes()).hexdigest()==pins['targets']['x86_64-unknown-linux-gnu']['executable_sha256']
+          assert hashlib.sha256(Path('/usr/bin/fm-editor').read_bytes()).hexdigest()==pins['targets']['x86_64-unknown-linux-gnu']['executable_sha256']
           PY
-          install -d -m 700 -o builder -g builder /tmp/fm-exporter-runtime
-          runuser -u builder -- env -u WAYLAND_DISPLAY XDG_RUNTIME_DIR=/tmp/fm-exporter-runtime LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a python Tools/smoke-release.py --binary /usr/bin/fm-exporter
-          pacman -R --noconfirm fm-exporter-bin
-          test ! -e /usr/bin/fm-exporter
-          test ! -e /usr/share/applications/fm-exporter.desktop
-          test ! -e /usr/share/icons/hicolor/scalable/apps/fm-exporter.svg
-          cmp "$sentinel" /tmp/fm-exporter-settings-original
+          install -d -m 700 -o builder -g builder /tmp/fm-editor-runtime
+          runuser -u builder -- env -u WAYLAND_DISPLAY XDG_RUNTIME_DIR=/tmp/fm-editor-runtime LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a python Tools/smoke-release.py --binary /usr/bin/fm-editor
+          pacman -R --noconfirm fm-editor-bin
+          test ! -e /usr/bin/fm-editor
+          test ! -e /usr/share/applications/fm-editor.desktop
+          test ! -e /usr/share/icons/hicolor/scalable/apps/fm-editor.svg
+          cmp "$sentinel" /tmp/fm-editor-settings-original
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: fm-exporter-arch-package
+          name: fm-editor-arch-package
           path: dist/native-arch/*
           if-no-files-found: error
           retention-days: 14

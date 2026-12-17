@@ -1,6 +1,6 @@
 //! Persistent user preferences: theme, UI scale, wage display, and face packs.
 //!
-//! Stored at `%APPDATA%/fm-exporter/settings.json` on Windows.
+//! Stored at `%APPDATA%/fm-editor/settings.json` on Windows.
 //! Falls back to defaults on missing or corrupt file.
 
 use eframe::egui;
@@ -165,7 +165,7 @@ impl AppSettings {
 }
 
 fn settings_path() -> Option<std::path::PathBuf> {
-    Some(dirs::config_dir()?.join("fm-exporter").join("settings.json"))
+    Some(dirs::config_dir()?.join("fm-editor").join("settings.json"))
 }
 
 // ─── Egui data key ────────────────────────────────────────────────────────────

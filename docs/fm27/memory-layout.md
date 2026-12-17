@@ -671,7 +671,7 @@ checks:
   showed "Jamal Webster", including Full Name. Undo restored the pointer;
   FM kept showing the cached name until the next game day, as for any field.
 - Musiala -> Webster again and Carlo Cudicini (staff), first name ->
-  "Gianfranco": saved with FM's Save Game As ("fm-exporter name test") and
+  "Gianfranco": saved with FM's Save Game As ("fm-editor name test") and
   reloaded. FM's search lists "Jamal Webster" (FC Bayern) and "Gianfranco
   Cudicini" (Chelsea, Scout) in the reloaded save, so re-pointed names
   survive serialization. Both renames are still in that test save file. The
@@ -1087,7 +1087,7 @@ Live feature UI: manual current Club ID 1751 returned 24 players; My clubs retur
 ## Edit history and grouped Undo verification (2026-11-01, Steam)
 
 FM27 Steam under Proton, observed module-header fingerprint
-`0x74A331ED3E28B06C`, on the separate **fm-exporter name test** save at
+`0x74A331ED3E28B06C`, on the separate **fm-editor name test** save at
 **Tue 14 Jul 2026**. This checks the history/Undo workflow using existing
 mappings; it adds no offsets and does not calibrate the global compatibility
 gate. All writes used the feature editor's UI and acknowledged bridge path.

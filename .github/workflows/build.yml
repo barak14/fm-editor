@@ -24,12 +24,12 @@ jobs:
           - os: ubuntu-22.04
             target: x86_64-unknown-linux-gnu
             python: python3
-            executable: fm-exporter
+            executable: fm-editor
             rustflags: ""
           - os: windows-2022
             target: x86_64-pc-windows-msvc
             python: python
-            executable: fm-exporter.exe
+            executable: fm-editor.exe
             rustflags: -C target-feature=+crt-static
     defaults:
       run:
@@ -72,7 +72,7 @@ jobs:
         run: cargo test --locked --target ${{ matrix.target }}
 
       - name: Build release editor
-        run: cargo build --release --locked --bin fm-exporter --target ${{ matrix.target }}
+        run: cargo build --release --locked --bin fm-editor --target ${{ matrix.target }}
 
       - name: Check Linux shared libraries
         if: runner.os == 'Linux'
@@ -100,7 +100,7 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $archive = Join-Path $env:RUNNER_TEMP 'mesa-26.2.4.7z'
-          $smoke = Join-Path $env:RUNNER_TEMP 'fm-exporter-gl-smoke'
+          $smoke = Join-Path $env:RUNNER_TEMP 'fm-editor-gl-smoke'
           Invoke-WebRequest -Uri 'https://github.com/pal1000/mesa-dist-win/releases/download/26.2.4/mesa3d-26.2.4-release-msvc.7z' -OutFile $archive
           $expected = '351fc8c8b695878ffb3eaa044b3ead08672a48b1a045e3c3e3975811df0f6695'
           if ((Get-FileHash $archive -Algorithm SHA256).Hash.ToLowerInvariant() -ne $expected) {
@@ -109,7 +109,7 @@ jobs:
           New-Item -ItemType Directory -Path $smoke | Out-Null
           & 7z e $archive 'x64/opengl32.dll' 'x64/libgallium_wgl.dll' "-o$smoke" -y
           if ($LASTEXITCODE -ne 0) { throw 'Could not extract software OpenGL libraries' }
-          Copy-Item 'target/${{ matrix.target }}/release/${{ matrix.executable }}' (Join-Path $smoke 'fm-exporter.exe')
+          Copy-Item 'target/${{ matrix.target }}/release/${{ matrix.executable }}' (Join-Path $smoke 'fm-editor.exe')
 
       - name: Smoke-test Windows release startup
         if: runner.os == 'Windows'
@@ -119,7 +119,7 @@ jobs:
           LIBGL_ALWAYS_SOFTWARE: "true"
           WGL_DISABLE_ERROR_DIALOGS: "1"
         run: |
-          python Tools/smoke-release.py --binary "$env:RUNNER_TEMP/fm-exporter-gl-smoke/fm-exporter.exe"
+          python Tools/smoke-release.py --binary "$env:RUNNER_TEMP/fm-editor-gl-smoke/fm-editor.exe"
 
       - name: Package editor and matching source
         run: ${{ matrix.python }} Tools/package-release.py --target ${{ matrix.target }} --output-dir dist
@@ -127,7 +127,7 @@ jobs:
       - name: Upload test-build artifacts
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: fm-exporter-${{ matrix.target }}
+          name: fm-editor-${{ matrix.target }}
           path: dist/*
           if-no-files-found: error
           retention-days: 14

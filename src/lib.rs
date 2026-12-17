@@ -1,4 +1,4 @@
-//! fm-exporter — real-time memory editor for Football Manager 26 and 24.
+//! fm-editor — real-time memory editor for Football Manager 26 and 24.
 //!
 //! This library crate holds the shared code for the main editor binary
 //! (`src/main.rs`) and the standalone dump/scan tools (`src/bin/*.rs`).

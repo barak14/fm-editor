@@ -2,8 +2,8 @@
 Type=Application
 Name=FM Exporter
 Comment=Real-time memory editor for Football Manager
-Exec=fm-exporter
-Icon=fm-exporter
+Exec=fm-editor
+Icon=fm-editor
 Terminal=false
 Categories=Game;
 StartupNotify=true

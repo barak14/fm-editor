@@ -11,7 +11,7 @@ The portable ZIP/tarball remain available alongside the native packages.
 
 ## Windows x64
 
-Download **`fm-exporter-0.5.1-windows-x64-setup.exe`** from the release assets. Verify it
+Download **`fm-editor-0.5.1-windows-x64-setup.exe`** from the release assets. Verify it
 against the release's `SHA256SUMS`, then run it.
 
 - Installs for the current user under `%LOCALAPPDATA%\Programs\FM Exporter` by
@@ -23,7 +23,7 @@ against the release's `SHA256SUMS`, then run it.
   itself is elevated, matching privileges may be needed for memory access; the
   installer does not elevate the app or alter the game's permissions.
 - Uninstall through Windows Settings → Apps. Preferences in
-  `%APPDATA%\fm-exporter` are retained. The installer never launches the app as an
+  `%APPDATA%\fm-editor` are retained. The installer never launches the app as an
   installation action or removes external user settings.
 
 OpenGL 2.0+ graphics support is still required. CI's software-rendering DLLs are
@@ -31,18 +31,18 @@ only test tools and are not bundled into the installer.
 
 ## Arch Linux / CachyOS x86-64
 
-Download **`fm-exporter-bin-0.5.1-1-x86_64.pkg.tar.zst`**, verify its checksum, then run:
+Download **`fm-editor-bin-0.5.1-1-x86_64.pkg.tar.zst`**, verify its checksum, then run:
 
 ```bash
-sudo pacman -U ./fm-exporter-bin-0.5.1-1-x86_64.pkg.tar.zst
-fm-exporter
+sudo pacman -U ./fm-editor-bin-0.5.1-1-x86_64.pkg.tar.zst
+fm-editor
 ```
 
-The package provides a menu entry/icon, `/usr/bin/fm-exporter`, documentation under
-`/usr/share/doc/fm-exporter-bin`, and its GPL licence under
-`/usr/share/licenses/fm-exporter-bin`. It is called **fm-exporter-bin** because it uses
+The package provides a menu entry/icon, `/usr/bin/fm-editor`, documentation under
+`/usr/share/doc/fm-editor-bin`, and its GPL licence under
+`/usr/share/licenses/fm-editor-bin`. It is called **fm-editor-bin** because it uses
 the same prebuilt Linux executable as the portable download. It declares its
-runtime dependencies, provides `fm-exporter`, and conflicts with an alternative
+runtime dependencies, provides `fm-editor`, and conflicts with an alternative
 package of that name.
 
 File dialogs use XDG desktop portals; install an appropriate backend for your
@@ -54,15 +54,15 @@ globally.
 Remove the package with:
 
 ```bash
-sudo pacman -R fm-exporter-bin
+sudo pacman -R fm-editor-bin
 ```
 
 User preferences are not removed. The package has **no installation hooks that
 change capabilities, ptrace settings or game permissions**. If attachment fails
 with a memory-access error, review the
-[Linux setup instructions](https://github.com/simonevazzana/fm-exporter/blob/v0.5.1/README.md#linux--proton)
+[Linux setup instructions](https://github.com/simonevazzana/fm-editor/blob/v0.5.1/README.md#linux--proton)
 before making security changes. For the native package, the executable path is
-`/usr/bin/fm-exporter`, not a `target/release` path. Do not run the whole GUI as root
+`/usr/bin/fm-editor`, not a `target/release` path. Do not run the whole GUI as root
 as a default workaround.
 
 ## Building or reviewing the packages
@@ -92,7 +92,7 @@ generated source-archive filename reference are normalized.
   shortcuts/desktop resources, disconnected GUI startup, and preservation of
   settings. These checks do not replace the user's live FM attach/edit/Undo test.
 
-The additional **`fm-exporter-0.5.1-packaging-source.tar.gz`** contains the native
+The additional **`fm-editor-0.5.1-packaging-source.tar.gz`** contains the native
 packaging recipes, icons, helper scripts, tests, workflow, licence and this guide,
 plus verified binary inputs under `inputs/`. This is a binary-package recipe bundle,
 not a substitute for the separate application source archive.
@@ -107,7 +107,7 @@ For local builds, extract that bundle and use Python 3.10+:
 
 ```bash
 python3 Tools/stage-arch-package.py \
-  --archive inputs/fm-exporter-0.5.1-linux-input.tar --checksums inputs/SHA256SUMS \
+  --archive inputs/fm-editor-0.5.1-linux-input.tar --checksums inputs/SHA256SUMS \
   --commit <full-application-commit> --version 0.5.1 --output-dir dist/arch
 cd dist/arch
 makepkg --syncdeps
@@ -120,7 +120,7 @@ submission, choose a durable public upstream source URL and follow AUR guideline
 On Windows, with ISCC installed:
 
 ```powershell
-python Tools/package-windows.py --archive inputs/fm-exporter-0.5.1-windows-input.zip --checksums inputs/SHA256SUMS --commit <full-application-commit> --version 0.5.1 --output-dir dist/native-windows --iscc 'C:\Path\To\ISCC.exe'
+python Tools/package-windows.py --archive inputs/fm-editor-0.5.1-windows-input.zip --checksums inputs/SHA256SUMS --commit <full-application-commit> --version 0.5.1 --output-dir dist/native-windows --iscc 'C:\Path\To\ISCC.exe'
 ```
 
 Use the full application commit from the release's portable `BUILD-INFO.json` or

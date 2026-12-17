@@ -17,8 +17,8 @@ from native_package_common import extract_portable, verify_checksum
 
 ROOT = Path(__file__).resolve().parents[1]
 VERSION = "0.5.1"
-ARCHIVE_NAME = "fm-exporter-0.5.1-linux-input.tar"
-ARCHIVE_ROOT = "fm-exporter-0.5.1-linux-x64"
+ARCHIVE_NAME = "fm-editor-0.5.1-linux-input.tar"
+ARCHIVE_ROOT = "fm-editor-0.5.1-linux-x64"
 ARCHIVE_SHA256 = "47e79a5098b3f92dff015b3469dab4416fce7f0594e8622e7e213237e6affd23"
 DESKTOP_SHA256 = "af40e5f87c7c8b4838420f72e794713f0378c68a42aa395cac6a6323c110ff8d"
 ICON_SHA256 = "9e5aaf425c3e64307f36a0693a9cea2b829311f59d7939acc23212e2ca1f920d"
@@ -34,7 +34,7 @@ def stage(archive: Path, checksums: Path, commit: str, version: str, output_dir:
     # Validate the supplied path before copying; a second check binds all further
     # validation and the output to the same private snapshot of the archive.
     verify_checksum(archive, checksums)
-    with tempfile.TemporaryDirectory(prefix="fm-exporter-arch-") as temporary:
+    with tempfile.TemporaryDirectory(prefix="fm-editor-arch-") as temporary:
         temporary = Path(temporary)
         snapshot = temporary / archive.name
         shutil.copyfile(archive, snapshot)
@@ -47,19 +47,19 @@ def stage(archive: Path, checksums: Path, commit: str, version: str, output_dir:
         payload = temporary / "payload"
         extract_portable(snapshot, payload, expected_target="x86_64-unknown-linux-gnu",
                          expected_version=version, expected_commit=commit)
-        source_url = f"https://github.com/simonevazzana/fm-exporter/commit/{commit}"
+        source_url = f"https://github.com/simonevazzana/fm-editor/commit/{commit}"
         if source_url not in (payload / "SOURCE.txt").read_text(encoding="utf-8").split():
             raise ValueError("Portable source identity does not match the requested commit")
         if not (payload / "docs").is_dir() or not any((payload / "docs").rglob("*")):
             raise ValueError("Portable documentation tree is missing")
         files = {
             "PKGBUILD": ROOT / "packaging/arch/PKGBUILD",
-            "fm-exporter.desktop": ROOT / "packaging/arch/fm-exporter.desktop",
-            "fm-exporter.svg": ROOT / "packaging/assets/fm-exporter.svg",
+            "fm-editor.desktop": ROOT / "packaging/arch/fm-editor.desktop",
+            "fm-editor.svg": ROOT / "packaging/assets/fm-editor.svg",
         }
         # Bind local sources to the recipe as well; never silently refresh pins.
         contents = {name: path.read_bytes() for name, path in files.items()}
-        for name, expected in (("fm-exporter.desktop", DESKTOP_SHA256), ("fm-exporter.svg", ICON_SHA256)):
+        for name, expected in (("fm-editor.desktop", DESKTOP_SHA256), ("fm-editor.svg", ICON_SHA256)):
             if hashlib.sha256(contents[name]).hexdigest() != expected:
                 raise ValueError(f"Local source SHA-256 mismatch: {name}")
         recipe = contents["PKGBUILD"].decode("utf-8")

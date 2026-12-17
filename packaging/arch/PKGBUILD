@@ -1,29 +1,29 @@
 # Prebuilt release package; no compilation or privilege changes.
-pkgname=fm-exporter-bin
+pkgname=fm-editor-bin
 pkgver=0.5.1
 pkgrel=1
 pkgdesc='Real-time memory editor for Football Manager'
 arch=('x86_64')
-url='https://github.com/simonevazzana/fm-exporter'
+url='https://github.com/simonevazzana/fm-editor'
 license=('GPL-3.0-or-later')
 depends=('glibc' 'gcc-libs' 'libglvnd' 'libx11' 'libxcursor' 'libxrandr' 'libxi' 'libxkbcommon' 'libxkbcommon-x11' 'wayland' 'hicolor-icon-theme')
 optdepends=('xdg-desktop-portal: file dialogs (also install an appropriate portal backend)' 'libcap: optional manual memory-access permission setup')
-provides=('fm-exporter')
-conflicts=('fm-exporter')
+provides=('fm-editor')
+conflicts=('fm-editor')
 options=('!strip' '!debug')
-source=("fm-exporter-${pkgver}-linux-input.tar"
-        'fm-exporter.desktop'
-        'fm-exporter.svg')
+source=("fm-editor-${pkgver}-linux-input.tar"
+        'fm-editor.desktop'
+        'fm-editor.svg')
 sha256sums=('47e79a5098b3f92dff015b3469dab4416fce7f0594e8622e7e213237e6affd23'
             'af40e5f87c7c8b4838420f72e794713f0378c68a42aa395cac6a6323c110ff8d'
             '9e5aaf425c3e64307f36a0693a9cea2b829311f59d7939acc23212e2ca1f920d')
 
 package() {
-    local payload="${srcdir}/fm-exporter-${pkgver}-linux-x64"
+    local payload="${srcdir}/fm-editor-${pkgver}-linux-x64"
     local docdir="${pkgdir}/usr/share/doc/${pkgname}"
-    install -Dm755 "${payload}/fm-exporter" "${pkgdir}/usr/bin/fm-exporter"
-    install -Dm644 "${srcdir}/fm-exporter.desktop" "${pkgdir}/usr/share/applications/fm-exporter.desktop"
-    install -Dm644 "${srcdir}/fm-exporter.svg" "${pkgdir}/usr/share/icons/hicolor/scalable/apps/fm-exporter.svg"
+    install -Dm755 "${payload}/fm-editor" "${pkgdir}/usr/bin/fm-editor"
+    install -Dm644 "${srcdir}/fm-editor.desktop" "${pkgdir}/usr/share/applications/fm-editor.desktop"
+    install -Dm644 "${srcdir}/fm-editor.svg" "${pkgdir}/usr/share/icons/hicolor/scalable/apps/fm-editor.svg"
     install -d "${docdir}"
     # Preserve the portable documentation tree and all README-relative doc links.
     cp -a "${payload}/docs" "${docdir}/docs"

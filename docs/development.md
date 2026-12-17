@@ -29,7 +29,7 @@ See [Linux setup](../README.md#linux--proton) for the available memory-access op
 
 Worktree launches use `.mcp-port` and a branch-specific executable
 `fme-<branch>` (`.exe` on Windows). Logs are `/tmp/fme-<branch>.log`; main uses
-`/tmp/fm-exporter.log`. A build failure and a startup panic are different failures:
+`/tmp/fm-editor.log`. A build failure and a startup panic are different failures:
 read the compiler output or the corresponding launch log before changing code.
 
 ## Headless FM session (Linux)
@@ -41,7 +41,7 @@ desktop. It needs `labwc`, `wlr-randr`, `grim` and `xdotool`.
 Set this Steam launch option once per FM version (use the main worktree's path):
 
 ```
-env $(bash /path/to/fm-exporter/Tools/fm-headless.sh launch-env 2>/dev/null) %command%
+env $(bash /path/to/fm-editor/Tools/fm-headless.sh launch-env 2>/dev/null) %command%
 ```
 
 `launch-env` prints `DISPLAY` and a frame cap (`DXVK_FRAME_RATE`,
@@ -166,8 +166,8 @@ is supported. Release identification alone does not verify memory layouts.
 
 Reports go to stderr and a persistent JSON-lines log, including in release builds:
 
-- Windows: `%LOCALAPPDATA%\fm-exporter\logs\game-detection.log`
-- Linux: `${XDG_DATA_HOME:-$HOME/.local/share}/fm-exporter/logs/game-detection.log`
+- Windows: `%LOCALAPPDATA%\fm-editor\logs\game-detection.log`
+- Linux: `${XDG_DATA_HOME:-$HOME/.local/share}/fm-editor/logs/game-detection.log`
 
 Include that file and, if present, `game-detection.log.1` in an identification
 bug report. Each entry includes the editor version, OS/architecture and Unix

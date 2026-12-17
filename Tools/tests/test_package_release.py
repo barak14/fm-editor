@@ -42,7 +42,7 @@ class ReleaseTests(unittest.TestCase):
         self.git("config", "core.autocrlf", "false")
         self.tracked = {
             ".gitignore": "target/\ndist/\n.claude/\n.rusty/\n",
-            "Cargo.toml": '[package]\nname = "fm-exporter"\nversion = "2.3.4"\n',
+            "Cargo.toml": '[package]\nname = "fm-editor"\nversion = "2.3.4"\n',
             "Cargo.lock": "fixture lockfile\n",
             "src/main.rs": "fn main() {}\n",
             "docs/guide.md": "Release guide\n",
@@ -56,7 +56,7 @@ class ReleaseTests(unittest.TestCase):
         self.git("add", ".")
         self.git("commit", "--quiet", "-m", "fixture")
         self.commit = self.git("rev-parse", "HEAD").strip()
-        for target, executable in ((WINDOWS, "fm-exporter.exe"), (LINUX, "fm-exporter")):
+        for target, executable in ((WINDOWS, "fm-editor.exe"), (LINUX, "fm-editor")):
             directory = self.root / "target" / target / "release"
             directory.mkdir(parents=True)
             (directory / executable).write_bytes(b"main executable fixture")
@@ -75,7 +75,7 @@ class ReleaseTests(unittest.TestCase):
             if args[0] == "cargo":
                 self.cargo_calls.append(args)
                 return json.dumps({"packages": [{
-                    "name": "fm-exporter", "version": "2.3.4",
+                    "name": "fm-editor", "version": "2.3.4",
                     "manifest_path": str(self.root / "Cargo.toml"),
                 }]}).encode()
             return original_command(root, *args)
@@ -90,7 +90,7 @@ class ReleaseTests(unittest.TestCase):
             # real tar creation/content/mode checks on Windows, without changing
             # any filesystem checks for the rest of the fixture.
             original_stat = Path.stat
-            linux_binary = self.root / "target" / LINUX / "release/fm-exporter"
+            linux_binary = self.root / "target" / LINUX / "release/fm-editor"
 
             def linux_stat(path, *args, **kwargs):
                 result = original_stat(path, *args, **kwargs)
@@ -112,10 +112,10 @@ class ReleaseTests(unittest.TestCase):
             with self.subTest(target=target):
                 output = self.output / target
                 binary, source, sums = release.package(self.root, target, output)
-                executable = "fm-exporter.exe" if target == WINDOWS else "fm-exporter"
-                prefix = f"fm-exporter-2.3.4-{target}-{self.commit}"
+                executable = "fm-editor.exe" if target == WINDOWS else "fm-editor"
+                prefix = f"fm-editor-2.3.4-{target}-{self.commit}"
                 self.assertEqual(binary.name, prefix + (".zip" if target == WINDOWS else ".tar.gz"))
-                source_prefix = f"fm-exporter-2.3.4-source-{self.commit}"
+                source_prefix = f"fm-editor-2.3.4-source-{self.commit}"
                 self.assertEqual(source.name, source_prefix + ".tar.gz")
                 if target == WINDOWS:
                     with zipfile.ZipFile(binary) as archive:
@@ -125,7 +125,7 @@ class ReleaseTests(unittest.TestCase):
                     with tarfile.open(binary) as archive:
                         entries = {member.name.removeprefix(prefix + "/"): archive.extractfile(member).read() for member in archive.getmembers()}
                         self.assertTrue(all(member.name.startswith(prefix + "/") for member in archive.getmembers()))
-                        self.assertEqual(archive.getmember(prefix + "/fm-exporter").mode, 0o755)
+                        self.assertEqual(archive.getmember(prefix + "/fm-editor").mode, 0o755)
                 expected = set(release.ROOT_FILES) | {"docs/guide.md", "docs/screenshots/player.png", executable, "BUILD-INFO.json", "SOURCE.txt"}
                 self.assertEqual(set(entries), expected)
                 self.assertEqual(entries[executable], b"main executable fixture")
@@ -135,7 +135,7 @@ class ReleaseTests(unittest.TestCase):
                 self.assertEqual(json.loads(entries["BUILD-INFO.json"]), {
                     "version": "2.3.4", "target": target, "commit": self.commit, "profile": "release",
                 })
-                self.assertIn(f"https://github.com/simonevazzana/fm-exporter/commit/{self.commit}", entries["SOURCE.txt"].decode())
+                self.assertIn(f"https://github.com/simonevazzana/fm-editor/commit/{self.commit}", entries["SOURCE.txt"].decode())
                 self.assertIn(source.name, entries["SOURCE.txt"].decode())
                 self.assertIn(f"/archive/{self.commit}.tar.gz", entries["SOURCE.txt"].decode())
                 with tarfile.open(source) as archive:
@@ -159,11 +159,11 @@ class ReleaseTests(unittest.TestCase):
         for target in (WINDOWS, LINUX):
             with self.subTest(target=target):
                 binary, source, _ = release.package(self.root, target, self.output / target)
-                source_prefix = f"fm-exporter-2.3.4-source-{self.commit}"
+                source_prefix = f"fm-editor-2.3.4-source-{self.commit}"
                 with tarfile.open(source) as archive:
                     files = {m.name.removeprefix(source_prefix + "/"): archive.extractfile(m).read() for m in archive.getmembers() if m.isfile()}
                 self.assertEqual(files, blobs)
-                prefix = f"fm-exporter-2.3.4-{target}-{self.commit}"
+                prefix = f"fm-editor-2.3.4-{target}-{self.commit}"
                 if target == WINDOWS:
                     with zipfile.ZipFile(binary) as archive:
                         entries = {n.removeprefix(prefix + "/"): archive.read(n) for n in archive.namelist()}
@@ -180,13 +180,13 @@ class ReleaseTests(unittest.TestCase):
         self.assertFalse(self.output.exists())
 
     def test_missing_binary(self):
-        (self.root / "target" / LINUX / "release/fm-exporter").unlink()
+        (self.root / "target" / LINUX / "release/fm-editor").unlink()
         with self.assertRaisesRegex(release.PackageError, "Missing regular release binary"):
             release.package(self.root, LINUX, self.output)
         self.assertFalse(self.output.exists())
 
     def test_symlink_binary_is_rejected(self):
-        binary = self.root / "target" / LINUX / "release/fm-exporter"
+        binary = self.root / "target" / LINUX / "release/fm-editor"
         original_is_symlink = Path.is_symlink
 
         def is_symlink(path):
@@ -219,7 +219,7 @@ class ReleaseTests(unittest.TestCase):
         if os.name == "nt":
             self.linux_mode = 0o644
         else:
-            (self.root / "target" / LINUX / "release/fm-exporter").chmod(0o644)
+            (self.root / "target" / LINUX / "release/fm-editor").chmod(0o644)
         with self.assertRaisesRegex(release.PackageError, "not executable"):
             release.package(self.root, LINUX, self.output)
 
@@ -265,7 +265,7 @@ class ReleaseTests(unittest.TestCase):
         self.assertEqual(unrelated.read_text(), "keep me")
 
     def test_bad_or_wrong_package_metadata(self):
-        for raw in (b"not json", b"{}", b'{"packages": []}', json.dumps({"packages": [{"name": "fm-exporter", "version": "9.9.9", "manifest_path": str(self.root / "nested/Cargo.toml")}]}).encode()):
+        for raw in (b"not json", b"{}", b'{"packages": []}', json.dumps({"packages": [{"name": "fm-editor", "version": "9.9.9", "manifest_path": str(self.root / "nested/Cargo.toml")}]}).encode()):
             with self.subTest(raw=raw), mock.patch.object(release, "command", return_value=raw):
                 with self.assertRaises(release.PackageError):
                     release.package_version(self.root)

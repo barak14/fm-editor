@@ -35,7 +35,7 @@ class FetchNativeTests(unittest.TestCase):
         for target, (suffix, _) in fetcher.TARGETS.items():
             self.manifest["targets"][target] = {
                 "archive_sha256": sha(target.encode()), "executable_sha256": "b" * 64,
-                "canonical_name": f"fm-exporter-0.1.0-{suffix}",
+                "canonical_name": f"fm-editor-0.1.0-{suffix}",
                 "canonical_sha256": sha(("canonical:" + target).encode()),
             }
         self.save_manifest()
@@ -65,23 +65,23 @@ class FetchNativeTests(unittest.TestCase):
     def gh(self, *args):
         self.calls.append(args)
         if args[0] == "api":
-            self.assertEqual(args, ("api", "repos/simonevazzana/fm-exporter/commits/v0.1.0", "--jq", ".sha"))
+            self.assertEqual(args, ("api", "repos/simonevazzana/fm-editor/commits/v0.1.0", "--jq", ".sha"))
             return self.commit
         if args[:2] == ("run", "view"):
-            self.assertEqual(args, ("run", "view", str(RUN), "--repo", "simonevazzana/fm-exporter",
+            self.assertEqual(args, ("run", "view", str(RUN), "--repo", "simonevazzana/fm-editor",
                                     "--json", "headSha,status,conclusion,workflowName"))
             return json.dumps(self.build)
         if args[:2] == ("run", "download"):
-            self.assertEqual(args[2:5], (str(RUN), "--repo", "simonevazzana/fm-exporter"))
-            target = args[args.index("--name") + 1].removeprefix("fm-exporter-")
+            self.assertEqual(args[2:5], (str(RUN), "--repo", "simonevazzana/fm-editor"))
+            target = args[args.index("--name") + 1].removeprefix("fm-editor-")
             self.assertIn(target, fetcher.TARGETS)
             if self.expired:
                 raise subprocess.CalledProcessError(1, ["gh", *args])
             out = Path(args[args.index("--dir") + 1])
             if self.missing:
                 return ""
-            names = {"raw": f"fm-exporter-0.1.0-{target}-{COMMIT}{fetcher.TARGETS[target][1]}",
-                     "source": f"fm-exporter-0.1.0-source-{COMMIT}.tar.gz"}
+            names = {"raw": f"fm-editor-0.1.0-{target}-{COMMIT}{fetcher.TARGETS[target][1]}",
+                     "source": f"fm-editor-0.1.0-source-{COMMIT}.tar.gz"}
             sums = []
             for kind, name in names.items():
                 content = target.encode() if kind == "raw" else b"source"
@@ -105,7 +105,7 @@ class FetchNativeTests(unittest.TestCase):
         return {}
 
     def fetch(self):
-        return fetcher.fetch("v0.1.0", "simonevazzana/fm-exporter", self.output)
+        return fetcher.fetch("v0.1.0", "simonevazzana/fm-editor", self.output)
 
     def assert_clean_failure(self, message):
         with self.assertRaisesRegex(ValueError, message):
@@ -124,13 +124,13 @@ class FetchNativeTests(unittest.TestCase):
         for name, digest in info["archives"].items():
             self.assertEqual(fetcher.verify_checksum(self.output / name, self.output / "SHA256SUMS"), digest)
         self.assertEqual([call[:2] for call in self.calls],
-                         [("api", "repos/simonevazzana/fm-exporter/commits/v0.1.0"),
+                         [("api", "repos/simonevazzana/fm-editor/commits/v0.1.0"),
                           ("run", "view"), ("run", "download"), ("run", "download")])
         self.assertEqual(list(self.root.glob(".native-fetch-*")), [])
 
     def test_bad_input_never_uses_network(self):
-        for tag, repository in [("v0.1.0;bad", "simonevazzana/fm-exporter"), ("v0.1.0", "../bad"),
-                                ("0.1.0", "simonevazzana/fm-exporter"), ("v0.1.0", "-bad/repo")]:
+        for tag, repository in [("v0.1.0;bad", "simonevazzana/fm-editor"), ("v0.1.0", "../bad"),
+                                ("0.1.0", "simonevazzana/fm-editor"), ("v0.1.0", "-bad/repo")]:
             with self.subTest(tag=tag, repository=repository), self.assertRaises(ValueError):
                 fetcher.fetch(tag, repository, self.output)
         self.assertEqual(self.calls, [])

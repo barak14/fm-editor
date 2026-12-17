@@ -1,4 +1,4 @@
-# fm-exporter Roadmap
+# fm-editor Roadmap
 
 High-level feature backlog. Prioritize finding and browsing the save's entities over player templates; there is no fixed order among the new entity types below.
 
@@ -179,7 +179,7 @@ Release work is complete (2026-10-30); see [the packaging guide](docs/releases.m
 
 - ✓ **Windows/Linux CI** — Native x86-64 workflow runs locked compile/tests and release builds, plus disconnected startup checks. Hosted job results are the evidence for each platform, not a Linux build alone.
 - ✓ **Portable test archives** — Windows ZIP and Linux tar.gz packaging includes the editor, tracked documentation, matching application source and SHA-256 checksums. The Linux baseline is Ubuntu 22.04; no system permissions are changed automatically.
-- ✓ **Native Windows/Arch packages** — A per-user, unsigned Windows installer and pinned Arch `fm-exporter-bin` recipe wrap existing portable release binaries. See [native packaging](docs/native-packages.md).
+- ✓ **Native Windows/Arch packages** — A per-user, unsigned Windows installer and pinned Arch `fm-editor-bin` recipe wrap existing portable release binaries. See [native packaging](docs/native-packages.md).
 - ✓ **GitHub release workflow** — Manual test builds as Actions artifacts, then a version-tagged release checked against Cargo's version with archives/checksums attached.
 - ✓ **Distribution and source compliance** — Bundled dependency notices and corresponding source for the released version; local settings, MCP configuration, debug binaries and private research kept out of release archives.
 - ✓ **Packaged-app smoke tests** — Extract/install and launch the packages on Windows/Linux, then check attachment, one edit and Undo against supported builds. State untested coverage, especially Game Pass, in release notes.
