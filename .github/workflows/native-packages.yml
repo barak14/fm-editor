@@ -154,8 +154,8 @@ jobs:
           $pins = Get-Content "packaging/releases/${env:RELEASE_TAG}.json" | ConvertFrom-Json
           $expectedExe = $pins.targets.'x86_64-pc-windows-msvc'.executable_sha256
           if ((Get-FileHash "$install/fm-editor.exe" -Algorithm SHA256).Hash.ToLowerInvariant() -ne $expectedExe) { throw 'Installer changed application binary bytes' }
-          $startLink = Join-Path ([Environment]::GetFolderPath('Programs')) 'FM Exporter/FM Exporter.lnk'
-          $desktopLink = Join-Path ([Environment]::GetFolderPath('Desktop')) 'FM Exporter.lnk'
+          $startLink = Join-Path ([Environment]::GetFolderPath('Programs')) 'FM Editor/FM Editor.lnk'
+          $desktopLink = Join-Path ([Environment]::GetFolderPath('Desktop')) 'FM Editor.lnk'
           if (!(Test-Path $startLink) -or !(Test-Path "$install/fm-editor.ico")) { throw 'Start Menu shortcut or icon missing' }
           if (Test-Path $desktopLink) { throw 'Desktop shortcut must not be created by default' }
           $key = 'Software/Microsoft/Windows/CurrentVersion/Uninstall/{A8BB287F-FCC2-48EA-9FD9-8E65B616AA65}_is1'

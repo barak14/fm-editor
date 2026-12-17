@@ -11,11 +11,11 @@
 
 [Setup]
 AppId={{A8BB287F-FCC2-48EA-9FD9-8E65B616AA65}
-AppName=FM Exporter
+AppName=FM Editor
 AppVersion={#AppVersion}
-AppPublisher=FM Exporter contributors
-DefaultDirName={localappdata}\Programs\FM Exporter
-DefaultGroupName=FM Exporter
+AppPublisher=FM Editor contributors
+DefaultDirName={localappdata}\Programs\FM Editor
+DefaultGroupName=FM Editor
 PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
@@ -36,8 +36,8 @@ Source: "{#PayloadDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs
 Source: "{#SourcePath}..\assets\fm-editor.ico"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
-Name: "{group}\FM Exporter"; Filename: "{app}\fm-editor.exe"; IconFilename: "{app}\fm-editor.ico"
-Name: "{userdesktop}\FM Exporter"; Filename: "{app}\fm-editor.exe"; IconFilename: "{app}\fm-editor.ico"; Tasks: desktopicon
+Name: "{group}\FM Editor"; Filename: "{app}\fm-editor.exe"; IconFilename: "{app}\fm-editor.ico"
+Name: "{userdesktop}\FM Editor"; Filename: "{app}\fm-editor.exe"; IconFilename: "{app}\fm-editor.ico"; Tasks: desktopicon
 
 ; No [Run], registry, or AppData cleanup: installation never launches the app,
 ; requests elevation, or removes settings stored outside the install directory.

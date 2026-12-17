@@ -14,12 +14,12 @@ The portable ZIP/tarball remain available alongside the native packages.
 Download **`fm-editor-0.5.1-windows-x64-setup.exe`** from the release assets. Verify it
 against the release's `SHA256SUMS`, then run it.
 
-- Installs for the current user under `%LOCALAPPDATA%\Programs\FM Exporter` by
+- Installs for the current user under `%LOCALAPPDATA%\Programs\FM Editor` by
   default. No administrator prompt is required for installation.
 - Adds a Start Menu shortcut and an uninstall entry. The desktop shortcut is
   optional and unchecked by default.
 - The installer is unsigned; Windows may show an unknown-publisher warning.
-- Start FM with a save loaded, then launch FM Exporter from the Start Menu. If FM
+- Start FM with a save loaded, then launch FM Editor from the Start Menu. If FM
   itself is elevated, matching privileges may be needed for memory access; the
   installer does not elevate the app or alter the game's permissions.
 - Uninstall through Windows Settings → Apps. Preferences in

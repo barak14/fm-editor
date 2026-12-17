@@ -238,7 +238,7 @@ class WindowsInstallerTests(unittest.TestCase):
         script = windows.SCRIPT.read_text(encoding="utf-8")
         lines = [line.strip() for line in script.splitlines() if not line.startswith(";")]
         for directive in (
-            "PrivilegesRequired=lowest", "DefaultDirName={localappdata}\\Programs\\FM Exporter",
+            "PrivilegesRequired=lowest", "DefaultDirName={localappdata}\\Programs\\FM Editor",
             "ArchitecturesAllowed=x64compatible", "ArchitecturesInstallIn64BitMode=x64compatible",
             "AppVersion={#AppVersion}", "Uninstallable=yes",
             "UninstallDisplayIcon={app}\\fm-editor.ico",
@@ -247,8 +247,8 @@ class WindowsInstallerTests(unittest.TestCase):
             self.assertIn(directive, lines)
         self.assertRegex(script, r"AppId=\{\{[A-F0-9-]{36}\}")
         self.assertIn('Flags: unchecked', script)
-        self.assertIn('Name: "{group}\\FM Exporter"', script)
-        self.assertIn('Name: "{userdesktop}\\FM Exporter"', script)
+        self.assertIn('Name: "{group}\\FM Editor"', script)
+        self.assertIn('Name: "{userdesktop}\\FM Editor"', script)
         self.assertIn('Tasks: desktopicon', script)
         self.assertIn('recursesubdirs', script)
         self.assertIn('fm-editor.ico', script)

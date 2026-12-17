@@ -78,8 +78,8 @@ fn main() -> eframe::Result {
     };
 
     let title = match branch.as_deref() {
-        Some(b) => format!("FM Exporter [{b}]"),
-        None => "FM Exporter".to_string(),
+        Some(b) => format!("FM Editor [{b}]"),
+        None => "FM Editor".to_string(),
     };
 
     let settings = AppSettings::load();
@@ -91,7 +91,7 @@ fn main() -> eframe::Result {
         ..Default::default()
     };
     eframe::run_native(
-        "FM Exporter",
+        "FM Editor",
         options,
         Box::new(move |cc| {
             let app = FmExporterApp::new(cc)
