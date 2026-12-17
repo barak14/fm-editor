@@ -20,8 +20,8 @@ VERSION = "0.5.1"
 ARCHIVE_NAME = "fm-editor-0.5.1-linux-input.tar"
 ARCHIVE_ROOT = "fm-editor-0.5.1-linux-x64"
 ARCHIVE_SHA256 = "47e79a5098b3f92dff015b3469dab4416fce7f0594e8622e7e213237e6affd23"
-DESKTOP_SHA256 = "af40e5f87c7c8b4838420f72e794713f0378c68a42aa395cac6a6323c110ff8d"
-ICON_SHA256 = "9e5aaf425c3e64307f36a0693a9cea2b829311f59d7939acc23212e2ca1f920d"
+DESKTOP_SHA256 = "d54a0fd346af7814c55176bcb0754d38ac1fbf957ac7243ab211a9f5cf5864a5"
+ICON_SHA256 = "205ab5d2560312caeb1cda6b33b2e92baa4b4ab54e00a79a54b8b538cae348a8"
 
 
 def stage(archive: Path, checksums: Path, commit: str, version: str, output_dir: Path) -> Path:
