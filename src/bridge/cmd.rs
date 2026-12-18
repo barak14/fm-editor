@@ -121,6 +121,12 @@ pub enum BridgeCmd {
     LoadHumanManager,
     /// Read-only scan of the shared name records people point at.
     LoadNameIndex,
+    /// Read-only: nation and birth city names for the given cached player
+    /// addresses, answered by `PlayerOrigins` with the same `request_id`.
+    LoadPlayerOrigins {
+        request_id: u64,
+        players: Vec<u64>,
+    },
     /// Read-only preparation; never writes or mutates the displayed club buffer.
     PrepareClubPolicy {
         request_id: u64,
@@ -192,6 +198,14 @@ pub enum BridgeResult {
     CacheReady(Arc<EntityCache>),
     /// Shared name records for the name pickers, or why they are unavailable.
     NameIndex(Result<Arc<Vec<crate::person::NameRecord>>, String>),
+    /// Origin names keyed by player address, or why they could not be read.
+    PlayerOrigins {
+        request_id: u64,
+        result: Result<
+            std::collections::HashMap<u64, crate::player::PlayerOrigin>,
+            String,
+        >,
+    },
     PlayerLoaded(PlayerRecord),
     StaffLoaded(StaffView),
     ClubLoaded(ClubView),

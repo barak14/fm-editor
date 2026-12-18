@@ -10,7 +10,7 @@ In Human Manager, read-only Roles follow Knowledge. Player Status follows Identi
 
 FM27 Staff and Human Manager screens show additional coaching, data analysis and tactical-style ratings in their existing groups. The club's read-only **Stadium** tab also shows the numeric environment code. These fields come from [published Windows layouts](fm27/memory-layout.md#fields-imported-from-jackhamerp24) and have not been checked here in a live save.
 
-The left sidebar groups **Players**, **Staff**, **Clubs** and **Export** under Browse, with **Human Manager** under Management. **Export** selects a team, orders its players by Name, Age, CA or PA, and saves their name, age, primary position, attribute values (top ten and worst seven role-filtered attributes, or all attributes grouped as technical, goalkeeping, mental, physical, hidden and personality when **Full export** is enabled), nationality, city of birth and height to a JSON file, optionally including CA and PA. **Full export** also enables **CSV export**, which writes the same fields with every attribute flattened into its own column. Connection controls have their own Game Connection block. Back/Forward/Reload remain at the top; **Undo** and **Change history** are in the editing toolbar above the main workspace, not among navigation destinations. Compact identity strips keep profile context visible without a tall banner.
+The left sidebar groups **Players**, **Staff**, **Clubs** and **Export** under Browse, with **Human Manager** under Management. Connection controls have their own Game Connection block. Back/Forward/Reload remain at the top; **Undo** and **Change history** are in the editing toolbar above the main workspace, not among navigation destinations. Compact identity strips keep profile context visible without a tall banner.
 
 When a game's version is known, the window title and sidebar heading identify it (for example, **FM27 Editor**); worktree titles retain their branch suffix. The connection block shows Connected/Waiting for save rather than repeating version and PID. The status bar retains attached-game details.
 
@@ -146,6 +146,33 @@ Injuries, fitness, suspensions and competition registration are not checked.
 An incomplete squad leaves positions visibly unfilled. Snapshot results remain
 read-only after the game closes; a lost connection, save change or attachment
 change clears them.
+
+## Export
+
+**Export** writes one team's players to a file. Choose the team by name or club
+UID, then **Sort by** Name, Age, CA (highest first) or PA (highest first). The
+team is its current squad, as in Best XI: incoming loans are included and players
+loaned out are not. FM27 Game Pass builds do not resolve current club membership,
+so Export finds no players there and says so instead of writing an empty file.
+
+Each player has their name, age, primary position (the position with the highest
+familiarity), nationality, city of birth and height. **Include CA/PA** adds
+current and potential ability. By default the attributes are the player's ten
+best and seven worst. A goalkeeper is ranked on goalkeeping, mental and physical
+attributes plus Passing; an outfield player on technical, set-piece, mental and
+physical attributes.
+
+**Full export** replaces those with every attribute, grouped as technical (with
+set pieces), goalkeeping, mental, physical, hidden and personality. It also
+enables **CSV export**, which writes the same fields as a flat CSV file with one
+column per attribute. Otherwise the file is JSON.
+
+The export uses the loaded save. Nationality and city of birth are read from the
+game when you click Export. When they are unavailable they are `null` in JSON and
+empty in CSV: FM26 does not map them, and after the game has closed they cannot be
+read (the status line then says the file was written without them). A missing
+age, position or height is written the same way. An attribute whose stored value
+is outside 1–20 is left out of its JSON group and its CSV cell is empty.
 
 ## Editing and undo
 

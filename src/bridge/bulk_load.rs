@@ -137,12 +137,6 @@ pub(super) fn load_entity_cache(
         let dob_year = read_u16_le(&raw, p_dob_year_off as usize);
 
         let name = crate::player::read_player_name(fm, &raw).unwrap_or_default();
-        let subs = schemas.player_sub_records;
-        let phys = |off| crate::player::player_phys_offset(schemas, off, person_shift);
-        let nationality = crate::fields::read_sub_fm_string(fm, ptr, "p_nationality", subs, &phys)
-            .filter(|s| !s.trim().is_empty());
-        let birthplace = crate::fields::read_sub_fm_string(fm, ptr, "p_birthplace", subs, &phys)
-            .filter(|s| !s.trim().is_empty());
 
         players.push(CachedPlayer {
             owning_club_id: None,
@@ -155,8 +149,6 @@ pub(super) fn load_entity_cache(
             dob_year,
             raw,
             person_shift,
-            nationality,
-            birthplace,
             nation_id: None,
             club_id: None,
             value: None,

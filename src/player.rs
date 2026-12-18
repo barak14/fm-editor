@@ -803,6 +803,31 @@ pub fn read_player_raw(fm: &FmProcess, addr: u64) -> Result<(Vec<u8>, usize), St
     Ok((raw, shift))
 }
 
+/// A player's nation and birth city names, resolved through sub-records.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct PlayerOrigin {
+    pub nationality: Option<String>,
+    pub birthplace: Option<String>,
+}
+
+/// Read only the origin names of the player at `addr`. Unmapped, invalid or
+/// blank names are `None`.
+pub fn read_player_origin(fm: &FmProcess, addr: u64) -> PlayerOrigin {
+    if !is_valid_ptr(addr) {
+        return PlayerOrigin::default();
+    }
+    let person_shift = person_shift(fm, addr);
+    let subs = fm.schemas().player_sub_records;
+    let phys = |off: u64| player_phys_offset(fm.schemas(), off, person_shift);
+    let name = |key| {
+        fields::read_sub_fm_string(fm, addr, key, subs, &phys).filter(|s| !s.trim().is_empty())
+    };
+    PlayerOrigin {
+        nationality: name("p_nationality"),
+        birthplace: name("p_birthplace"),
+    }
+}
+
 /// Read a player struct at a known address.
 pub fn read_player_at(fm: &FmProcess, addr: u64, index: usize) -> Result<PlayerRecord, String> {
     if !is_valid_ptr(addr) {

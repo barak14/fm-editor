@@ -450,6 +450,13 @@ impl FmEditorApp {
                     self.set_status(format!("Loading save failed: {e}"));
                 }
                 BridgeResult::NameIndex(result) => self.names.receive(result),
+                BridgeResult::PlayerOrigins { request_id, result } => self.export.receive(
+                    request_id,
+                    result,
+                    self.attached_build.map(GameBuild::schemas),
+                    self.game_date,
+                    self.entity_cache.as_deref(),
+                ),
                 BridgeResult::CacheReady(arc) => {
                     self.entity_cache = Some(arc);
                     self.cache_load_state = CacheLoadState::Ready;
@@ -1482,13 +1489,13 @@ impl eframe::App for FmEditorApp {
             };
             match self.active_page {
                 Page::Export => {
-                    pages::export::show(
-                        ui,
-                        &mut self.export,
-                        schemas,
-                        self.game_date,
-                        cache_arc.as_ref(),
-                    );
+                    let request = pages::export::show(ui, &mut self.export, cache_arc.as_ref());
+                    if let Some(request) = request {
+                        self.bridge.send(BridgeCmd::LoadPlayerOrigins {
+                            request_id: request.request_id,
+                            players: request.players,
+                        });
+                    }
                 }
                 Page::BestXi => {
                     clicked_xi_player = pages::best_xi::show(

@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Add an **Export** page that writes a team's current squad to JSON or CSV: name, age, primary position, best and worst attributes or every attribute group, nationality, city of birth, height and optionally CA/PA. Nationality and city of birth are read from the game only when exporting, so loading a save is not slowed. Contributed by @simonevazzana.
+
 ## 0.5.2 (prerelease)
 
 FM27 Steam 27.2.0 and 27.2.1 are recorded, so they attach editable instead of read-only; neither has been checked in game here.

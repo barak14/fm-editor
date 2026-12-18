@@ -1,65 +1,150 @@
-//! Team export page: writes a selected team's cached players to JSON.
-use crate::cache::EntityCache;
+//! Team export page: writes a selected team's players to JSON or CSV.
+use crate::cache::{CachedPlayer, EntityCache};
 use crate::fields::{Category, Entity, Field, ReleaseLayout};
 use crate::game_date::GameDate;
+use crate::player::PlayerOrigin;
 use eframe::egui;
 use serde::ser::SerializeMap;
 use serde::{Serialize, Serializer};
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
-#[derive(Clone, Copy, PartialEq, Eq)]
-pub enum ExportField {
+#[derive(Clone, Copy, Default, PartialEq, Eq)]
+pub enum SortField {
+    #[default]
     Name,
     Age,
     Ca,
     Pa,
 }
 
-impl ExportField {
+impl SortField {
     fn label(self) -> &'static str {
         match self {
-            ExportField::Name => "Name",
-            ExportField::Age => "Age",
-            ExportField::Ca => "CA",
-            ExportField::Pa => "PA",
+            SortField::Name => "Name",
+            SortField::Age => "Age",
+            SortField::Ca => "CA",
+            SortField::Pa => "PA",
         }
     }
 }
 
+#[derive(Clone, Copy)]
+pub struct ExportOptions {
+    pub club: u32,
+    pub sort: SortField,
+    pub include_ca_pa: bool,
+    pub full_export: bool,
+}
+
+struct PendingExport {
+    request_id: u64,
+    options: ExportOptions,
+    csv: bool,
+}
+
+/// Asks the worker for the origin names of the players being exported.
+pub struct OriginRequest {
+    pub request_id: u64,
+    pub players: Vec<u64>,
+}
+
+#[derive(Default)]
 pub struct ExportState {
     club: Option<u32>,
     club_query: String,
-    field: ExportField,
+    sort: SortField,
     include_ca_pa: bool,
     full_export: bool,
     csv_export: bool,
     status: Option<String>,
-}
-
-impl Default for ExportState {
-    fn default() -> Self {
-        Self {
-            club: None,
-            club_query: String::new(),
-            field: ExportField::Name,
-            include_ca_pa: false,
-            full_export: false,
-            csv_export: false,
-            status: None,
-        }
-    }
+    pending: Option<PendingExport>,
+    next_request_id: u64,
 }
 
 impl ExportState {
-    /// Never retain a prior save's team selection.
+    /// Never retain a prior save's team selection or pending export.
     pub fn clear(&mut self) {
-        *self = Self::default();
+        // Request ids keep increasing so a late result for a cleared request is ignored.
+        let next_request_id = self.next_request_id;
+        *self = Self {
+            next_request_id,
+            ..Self::default()
+        };
+    }
+
+    /// Finish the pending export once its origin names arrive. Without them
+    /// (for example after the game closed) the file is still written, with
+    /// nationality and city of birth left empty.
+    pub fn receive(
+        &mut self,
+        request_id: u64,
+        result: Result<HashMap<u64, PlayerOrigin>, String>,
+        schemas: Option<&'static ReleaseLayout>,
+        today: Option<GameDate>,
+        cache: Option<&EntityCache>,
+    ) {
+        if self
+            .pending
+            .as_ref()
+            .is_none_or(|pending| pending.request_id != request_id)
+        {
+            return;
+        }
+        let Some(pending) = self.pending.take() else {
+            return;
+        };
+        let (Some(schemas), Some(cache)) = (schemas, cache) else {
+            self.status = Some("Export failed: the save is no longer loaded".to_owned());
+            return;
+        };
+        let (origins, origin_error) = match result {
+            Ok(origins) => (origins, None),
+            Err(error) => (HashMap::new(), Some(error)),
+        };
+        let (exported, label, extension) = if pending.csv {
+            (
+                export_team_csv(schemas, cache, pending.options, &origins, today),
+                "CSV",
+                "csv",
+            )
+        } else {
+            (
+                export_team_json(schemas, cache, pending.options, &origins, today),
+                "JSON",
+                "json",
+            )
+        };
+        let contents = match exported {
+            Ok(contents) => contents,
+            Err(error) => {
+                self.status = Some(format!("Export failed: {error}"));
+                return;
+            }
+        };
+        let team = cache
+            .club_names
+            .get(&pending.options.club)
+            .map_or("team", String::as_str);
+        let Some(path) = rfd::FileDialog::new()
+            .add_filter(label, &[extension])
+            .set_file_name(format!("{}.{extension}", file_stem(team)))
+            .save_file()
+        else {
+            return;
+        };
+        self.status = Some(match (std::fs::write(&path, contents), origin_error) {
+            (Ok(()), None) => format!("Exported to {}", path.display()),
+            (Ok(()), Some(error)) => format!(
+                "Exported to {} without nationality and city of birth ({error})",
+                path.display()
+            ),
+            (Err(error), _) => format!("Export failed: {error}"),
+        });
     }
 }
 
 /// Ordered attribute map that keeps the ranking order used to build it.
-#[derive(Clone)]
 struct AttributeMap(Vec<(String, u8)>);
 
 impl Serialize for AttributeMap {
@@ -76,35 +161,16 @@ impl Serialize for AttributeMap {
 struct ExportedPlayer {
     name: String,
     age: Option<u8>,
-    position: String,
+    position: Option<String>,
     #[serde(rename = "bestAttributes", skip_serializing_if = "Option::is_none")]
     best_attributes: Option<AttributeMap>,
     #[serde(rename = "worstAttributes", skip_serializing_if = "Option::is_none")]
     worst_attributes: Option<AttributeMap>,
-    #[serde(
-        rename = "technicalAttributes",
-        skip_serializing_if = "Option::is_none"
-    )]
-    technical_attributes: Option<AttributeMap>,
-    #[serde(
-        rename = "goalkeepingAttributes",
-        skip_serializing_if = "Option::is_none"
-    )]
-    goalkeeping_attributes: Option<AttributeMap>,
-    #[serde(rename = "mentalAttributes", skip_serializing_if = "Option::is_none")]
-    mental_attributes: Option<AttributeMap>,
-    #[serde(rename = "physicalAttributes", skip_serializing_if = "Option::is_none")]
-    physical_attributes: Option<AttributeMap>,
-    #[serde(rename = "hiddenAttributes", skip_serializing_if = "Option::is_none")]
-    hidden_attributes: Option<AttributeMap>,
-    #[serde(
-        rename = "personalityAttributes",
-        skip_serializing_if = "Option::is_none"
-    )]
-    personality_attributes: Option<AttributeMap>,
-    nationality: String,
+    #[serde(flatten)]
+    groups: Option<GroupedAttributes>,
+    nationality: Option<String>,
     #[serde(rename = "cityOfBirth")]
-    city_of_birth: String,
+    city_of_birth: Option<String>,
     height: Option<u16>,
     #[serde(skip_serializing_if = "Option::is_none")]
     ca: Option<u8>,
@@ -124,23 +190,19 @@ const ATTRIBUTE_CATEGORIES: [Category; 5] = [
     Category::Goalkeeping,
 ];
 
-fn primary_position(
-    schemas: &'static ReleaseLayout,
-    player: &crate::cache::CachedPlayer,
-) -> String {
+fn primary_position(schemas: &'static ReleaseLayout, player: &CachedPlayer) -> Option<String> {
     let mut best: Option<(u8, &'static str)> = None;
     for field in schemas
         .fields_for_category(Entity::Player, Category::Positions)
         .iter()
     {
-        if let Some(value) = crate::best_xi::attribute(schemas, player, field.key) {
-            if best.is_none_or(|(best_value, _)| value > best_value) {
-                best = Some((value, field.label));
-            }
+        if let Some(value) = crate::best_xi::attribute(schemas, player, field.key)
+            && best.is_none_or(|(best_value, _)| value > best_value)
+        {
+            best = Some((value, field.label));
         }
     }
     best.map(|(_, label)| label.to_owned())
-        .unwrap_or_else(|| "Unknown".to_owned())
 }
 
 fn is_goalkeeper(schemas: &'static ReleaseLayout, player: &crate::cache::CachedPlayer) -> bool {
@@ -169,7 +231,7 @@ fn ranked_attributes(
             crate::best_xi::attribute(schemas, player, field.key).map(|value| (value, field))
         })
         .collect();
-    ranked.sort_by(|a, b| b.0.cmp(&a.0));
+    ranked.sort_by_key(|entry| std::cmp::Reverse(entry.0));
     ranked
 }
 
@@ -196,13 +258,35 @@ fn attribute_entry((value, field): &(u8, &'static Field)) -> (String, u8) {
     (attribute_key(field.key), *value)
 }
 
+#[derive(Serialize)]
 struct GroupedAttributes {
-    technical: Vec<(String, u8)>,
-    goalkeeping: Vec<(String, u8)>,
-    mental: Vec<(String, u8)>,
-    physical: Vec<(String, u8)>,
-    hidden: Vec<(String, u8)>,
-    personality: Vec<(String, u8)>,
+    #[serde(rename = "technicalAttributes")]
+    technical: AttributeMap,
+    #[serde(rename = "goalkeepingAttributes")]
+    goalkeeping: AttributeMap,
+    #[serde(rename = "mentalAttributes")]
+    mental: AttributeMap,
+    #[serde(rename = "physicalAttributes")]
+    physical: AttributeMap,
+    #[serde(rename = "hiddenAttributes")]
+    hidden: AttributeMap,
+    #[serde(rename = "personalityAttributes")]
+    personality: AttributeMap,
+}
+
+impl GroupedAttributes {
+    fn values(&self) -> impl Iterator<Item = (&str, u8)> {
+        [
+            &self.technical,
+            &self.goalkeeping,
+            &self.mental,
+            &self.physical,
+            &self.hidden,
+            &self.personality,
+        ]
+        .into_iter()
+        .flat_map(|map| map.0.iter().map(|(key, value)| (key.as_str(), *value)))
+    }
 }
 
 fn full_attributes(
@@ -210,12 +294,12 @@ fn full_attributes(
     player: &crate::cache::CachedPlayer,
 ) -> GroupedAttributes {
     let mut groups = GroupedAttributes {
-        technical: Vec::new(),
-        goalkeeping: Vec::new(),
-        mental: Vec::new(),
-        physical: Vec::new(),
-        hidden: Vec::new(),
-        personality: Vec::new(),
+        technical: AttributeMap(Vec::new()),
+        goalkeeping: AttributeMap(Vec::new()),
+        mental: AttributeMap(Vec::new()),
+        physical: AttributeMap(Vec::new()),
+        hidden: AttributeMap(Vec::new()),
+        personality: AttributeMap(Vec::new()),
     };
     for field in schemas
         .player_fields
@@ -235,7 +319,7 @@ fn full_attributes(
             Category::Personality => &mut groups.personality,
             _ => continue,
         };
-        target.push((attribute_key(field.key), value));
+        target.0.push((attribute_key(field.key), value));
     }
     groups
 }
@@ -252,22 +336,15 @@ fn best_and_worst_attributes(
     let ranked = ranked_attributes(schemas, player);
     let best = ranked.iter().take(10).map(attribute_entry).collect();
     let mut ascending = ranked;
-    ascending.sort_by(|a, b| a.0.cmp(&b.0));
+    ascending.sort_by_key(|entry| entry.0);
     let worst = ascending.iter().take(7).map(attribute_entry).collect();
     (AttributeMap(best), AttributeMap(worst))
 }
 
-fn export_rows(
-    schemas: &'static ReleaseLayout,
-    cache: &EntityCache,
-    club: u32,
-    field: ExportField,
-    include_ca_pa: bool,
-    full_export: bool,
-    today: Option<GameDate>,
-) -> Vec<ExportedPlayer> {
+/// The selected club's current squad, once per player object.
+fn team_players(cache: &EntityCache, club: u32) -> Vec<&CachedPlayer> {
     let mut seen = HashSet::new();
-    let mut rows: Vec<ExportedPlayer> = cache
+    cache
         .players
         .iter()
         .filter(|p| {
@@ -276,33 +353,26 @@ fn export_rows(
                 && crate::best_xi::in_scope(p, cache, Some(club))
                 && seen.insert(p.addr)
         })
+        .collect()
+}
+
+fn export_rows(
+    schemas: &'static ReleaseLayout,
+    cache: &EntityCache,
+    options: ExportOptions,
+    origins: &HashMap<u64, PlayerOrigin>,
+    today: Option<GameDate>,
+) -> Vec<ExportedPlayer> {
+    let mut rows: Vec<ExportedPlayer> = team_players(cache, options.club)
+        .into_iter()
         .map(|p| {
-            let (best_attributes, worst_attributes) = if full_export {
+            let (best_attributes, worst_attributes) = if options.full_export {
                 (None, None)
             } else {
                 let (best, worst) = best_and_worst_attributes(schemas, p);
                 (Some(best), Some(worst))
             };
-            let (
-                technical_attributes,
-                goalkeeping_attributes,
-                mental_attributes,
-                physical_attributes,
-                hidden_attributes,
-                personality_attributes,
-            ) = if full_export {
-                let groups = full_attributes(schemas, p);
-                (
-                    Some(AttributeMap(groups.technical)),
-                    Some(AttributeMap(groups.goalkeeping)),
-                    Some(AttributeMap(groups.mental)),
-                    Some(AttributeMap(groups.physical)),
-                    Some(AttributeMap(groups.hidden)),
-                    Some(AttributeMap(groups.personality)),
-                )
-            } else {
-                (None, None, None, None, None, None)
-            };
+            let origin = origins.get(&p.addr);
             ExportedPlayer {
                 name: if p.name.trim().is_empty() {
                     format!("Player {}", p.uid)
@@ -313,56 +383,36 @@ fn export_rows(
                 position: primary_position(schemas, p),
                 best_attributes,
                 worst_attributes,
-                technical_attributes,
-                goalkeeping_attributes,
-                mental_attributes,
-                physical_attributes,
-                hidden_attributes,
-                personality_attributes,
-                nationality: p
-                    .nationality
-                    .clone()
-                    .filter(|s| !s.trim().is_empty())
-                    .unwrap_or_else(|| "Unknown".to_owned()),
-                city_of_birth: p
-                    .birthplace
-                    .clone()
-                    .filter(|s| !s.trim().is_empty())
-                    .unwrap_or_else(|| "Unknown".to_owned()),
+                groups: options.full_export.then(|| full_attributes(schemas, p)),
+                nationality: origin.and_then(|o| o.nationality.clone()),
+                city_of_birth: origin.and_then(|o| o.birthplace.clone()),
                 height: height_cm(schemas, p),
-                ca: include_ca_pa.then_some(p.ca),
-                pa: include_ca_pa.then_some(p.pa),
+                ca: options.include_ca_pa.then_some(p.ca),
+                pa: options.include_ca_pa.then_some(p.pa),
                 sort_ca: p.ca,
                 sort_pa: p.pa,
             }
         })
         .collect();
-    rows.sort_by(|a, b| {
-        let primary = match field {
-            ExportField::Name => a
-                .name
-                .to_lowercase()
-                .cmp(&b.name.to_lowercase())
-                .then_with(|| a.name.cmp(&b.name)),
-            ExportField::Age => match (a.age, b.age) {
-                (Some(left), Some(right)) => left.cmp(&right),
-                (Some(_), None) => std::cmp::Ordering::Less,
-                (None, Some(_)) => std::cmp::Ordering::Greater,
-                (None, None) => std::cmp::Ordering::Equal,
-            },
-            ExportField::Ca => b.sort_ca.cmp(&a.sort_ca),
-            ExportField::Pa => b.sort_pa.cmp(&a.sort_pa),
-        };
-        let name_order = a
-            .name
+    let by_name = |a: &ExportedPlayer, b: &ExportedPlayer| {
+        a.name
             .to_lowercase()
             .cmp(&b.name.to_lowercase())
-            .then_with(|| a.name.cmp(&b.name));
-        if field == ExportField::Name {
-            primary
-        } else {
-            primary.then(name_order)
-        }
+            .then_with(|| a.name.cmp(&b.name))
+    };
+    rows.sort_by(|a, b| {
+        let primary = match options.sort {
+            SortField::Name => std::cmp::Ordering::Equal,
+            // Players with an unknown age sort last.
+            SortField::Age => a
+                .age
+                .is_none()
+                .cmp(&b.age.is_none())
+                .then(a.age.cmp(&b.age)),
+            SortField::Ca => b.sort_ca.cmp(&a.sort_ca),
+            SortField::Pa => b.sort_pa.cmp(&a.sort_pa),
+        };
+        primary.then_with(|| by_name(a, b))
     });
     rows
 }
@@ -371,21 +421,11 @@ fn export_rows(
 pub fn export_team_json(
     schemas: &'static ReleaseLayout,
     cache: &EntityCache,
-    club: u32,
-    field: ExportField,
-    include_ca_pa: bool,
-    full_export: bool,
+    options: ExportOptions,
+    origins: &HashMap<u64, PlayerOrigin>,
     today: Option<GameDate>,
 ) -> Result<String, String> {
-    let rows = export_rows(
-        schemas,
-        cache,
-        club,
-        field,
-        include_ca_pa,
-        full_export,
-        today,
-    );
+    let rows = export_rows(schemas, cache, options, origins, today);
     serde_json::to_string_pretty(&rows).map_err(|error| error.to_string())
 }
 
@@ -395,6 +435,14 @@ fn csv_field(value: &str) -> String {
     } else {
         value.to_owned()
     }
+}
+
+fn csv_optional(value: Option<&str>) -> String {
+    value.map_or_else(String::new, csv_field)
+}
+
+fn csv_number<T: ToString>(value: Option<T>) -> String {
+    value.map_or_else(String::new, |value| value.to_string())
 }
 
 fn full_attribute_columns(schemas: &'static ReleaseLayout) -> Vec<String> {
@@ -422,17 +470,20 @@ fn full_attribute_columns(schemas: &'static ReleaseLayout) -> Vec<String> {
 pub fn export_team_csv(
     schemas: &'static ReleaseLayout,
     cache: &EntityCache,
-    club: u32,
-    field: ExportField,
-    include_ca_pa: bool,
+    options: ExportOptions,
+    origins: &HashMap<u64, PlayerOrigin>,
     today: Option<GameDate>,
 ) -> Result<String, String> {
-    let rows = export_rows(schemas, cache, club, field, include_ca_pa, true, today);
+    let options = ExportOptions {
+        full_export: true,
+        ..options
+    };
+    let rows = export_rows(schemas, cache, options, origins, today);
     let attribute_columns = full_attribute_columns(schemas);
     let mut header: Vec<String> = vec!["name".into(), "age".into(), "position".into()];
     header.extend(attribute_columns.iter().cloned());
     header.extend(["nationality".into(), "cityOfBirth".into(), "height".into()]);
-    if include_ca_pa {
+    if options.include_ca_pa {
         header.extend(["ca".into(), "pa".into()]);
     }
     let mut out = header
@@ -442,37 +493,27 @@ pub fn export_team_csv(
         .join(",");
     out.push('\n');
     for row in &rows {
-        let mut attributes: HashMap<&str, u8> = HashMap::new();
-        for group in [
-            &row.technical_attributes,
-            &row.goalkeeping_attributes,
-            &row.mental_attributes,
-            &row.physical_attributes,
-            &row.hidden_attributes,
-            &row.personality_attributes,
-        ] {
-            if let Some(map) = group {
-                for (key, value) in &map.0 {
-                    attributes.insert(key.as_str(), *value);
-                }
-            }
-        }
+        let attributes: HashMap<&str, u8> = row
+            .groups
+            .iter()
+            .flat_map(GroupedAttributes::values)
+            .collect();
         let mut fields: Vec<String> = vec![
             csv_field(&row.name),
-            row.age.map_or_else(String::new, |age| age.to_string()),
-            csv_field(&row.position),
+            csv_number(row.age),
+            csv_optional(row.position.as_deref()),
         ];
-        fields.extend(attribute_columns.iter().map(|key| {
-            attributes
-                .get(key.as_str())
-                .map_or_else(String::new, u8::to_string)
-        }));
-        fields.push(csv_field(&row.nationality));
-        fields.push(csv_field(&row.city_of_birth));
-        fields.push(row.height.map_or_else(String::new, |h| h.to_string()));
-        if include_ca_pa {
-            fields.push(row.ca.map_or_else(String::new, |ca| ca.to_string()));
-            fields.push(row.pa.map_or_else(String::new, |pa| pa.to_string()));
+        fields.extend(
+            attribute_columns
+                .iter()
+                .map(|key| csv_number(attributes.get(key.as_str()))),
+        );
+        fields.push(csv_optional(row.nationality.as_deref()));
+        fields.push(csv_optional(row.city_of_birth.as_deref()));
+        fields.push(csv_number(row.height));
+        if options.include_ca_pa {
+            fields.push(csv_number(row.ca));
+            fields.push(csv_number(row.pa));
         }
         out.push_str(&fields.join(","));
         out.push('\n');
@@ -499,13 +540,14 @@ fn file_stem(name: &str) -> String {
     }
 }
 
+/// Draw the page. Returns a request when Export was clicked; the export
+/// finishes in `ExportState::receive` once the origin names arrive.
 pub fn show(
     ui: &mut egui::Ui,
     state: &mut ExportState,
-    schemas: &'static ReleaseLayout,
-    today: Option<GameDate>,
     cache: Option<&Arc<EntityCache>>,
-) {
+) -> Option<OriginRequest> {
+    let mut request = None;
     ui.horizontal(|ui| {
         ui.label("Team:");
         let team_name = state
@@ -555,72 +597,61 @@ pub fn show(
                         }
                     });
             });
-        let can_export = state.club.is_some() && cache.is_some();
-        let response = ui.add_enabled(can_export, egui::Button::new("Export"));
-        if !can_export {
-            response.on_disabled_hover_text("Select a team first");
-        } else if response.clicked() {
-            if let (Some(club), Some(cache)) = (state.club, cache) {
-                let csv = state.full_export && state.csv_export;
-                let exported = if csv {
-                    export_team_csv(
-                        schemas,
-                        cache,
-                        club,
-                        state.field,
-                        state.include_ca_pa,
-                        today,
-                    )
-                } else {
-                    export_team_json(
-                        schemas,
-                        cache,
-                        club,
-                        state.field,
-                        state.include_ca_pa,
-                        state.full_export,
-                        today,
-                    )
-                };
-                match exported {
-                    Ok(contents) => {
-                        let team = team_name.unwrap_or_else(|| "team".to_owned());
-                        let (label, extension) = if csv {
-                            ("CSV", "csv")
-                        } else {
-                            ("JSON", "json")
-                        };
-                        let path = rfd::FileDialog::new()
-                            .add_filter(label, &[extension])
-                            .set_file_name(format!("{}.{extension}", file_stem(&team)))
-                            .save_file();
-                        if let Some(path) = path {
-                            state.status = Some(match std::fs::write(&path, contents) {
-                                Ok(()) => format!("Exported to {}", path.display()),
-                                Err(error) => format!("Export failed: {error}"),
-                            });
-                        }
-                    }
-                    Err(error) => state.status = Some(format!("Export failed: {error}")),
+        let busy = state.pending.is_some();
+        let target = state.club.zip(cache).filter(|_| !busy);
+        let response = ui.add_enabled(target.is_some(), egui::Button::new("Export"));
+        if busy {
+            ui.spinner();
+            ui.weak("Reading nationality and city of birth\u{2026}");
+        }
+        match target {
+            Some((club, cache)) if response.clicked() => {
+                let players: Vec<u64> = team_players(cache, club).iter().map(|p| p.addr).collect();
+                if players.is_empty() {
+                    state.status =
+                        Some("No current players found for this team on this build".to_owned());
+                    return;
                 }
+                let options = ExportOptions {
+                    club,
+                    sort: state.sort,
+                    include_ca_pa: state.include_ca_pa,
+                    full_export: state.full_export,
+                };
+                let request_id = state.next_request_id;
+                state.next_request_id += 1;
+                state.pending = Some(PendingExport {
+                    request_id,
+                    options,
+                    csv: state.full_export && state.csv_export,
+                });
+                state.status = None;
+                request = Some(OriginRequest {
+                    request_id,
+                    players,
+                });
             }
+            None if !busy => {
+                response.on_disabled_hover_text("Select a team first");
+            }
+            _ => {}
         }
     });
 
     ui.add_space(4.0);
     ui.horizontal_wrapped(|ui| {
-        ui.label("Export by:");
-        egui::ComboBox::from_id_salt("export_field")
-            .selected_text(state.field.label())
+        ui.label("Sort by:");
+        egui::ComboBox::from_id_salt("export_sort")
+            .selected_text(state.sort.label())
             .width(110.0)
             .show_ui(ui, |ui| {
-                for field in [
-                    ExportField::Name,
-                    ExportField::Age,
-                    ExportField::Ca,
-                    ExportField::Pa,
+                for sort in [
+                    SortField::Name,
+                    SortField::Age,
+                    SortField::Ca,
+                    SortField::Pa,
                 ] {
-                    ui.selectable_value(&mut state.field, field, field.label());
+                    ui.selectable_value(&mut state.sort, sort, sort.label());
                 }
             });
         ui.checkbox(&mut state.include_ca_pa, "Include CA/PA");
@@ -636,6 +667,7 @@ pub fn show(
     if let Some(status) = &state.status {
         ui.weak(status);
     }
+    request
 }
 
 #[cfg(test)]
@@ -687,12 +719,45 @@ mod tests {
             dob_year: 2000,
             raw,
             person_shift: 0,
-            nationality: Some("Testland".into()),
-            birthplace: Some("Testville".into()),
             nation_id: None,
             club_id: Some(club),
             value: None,
         }
+    }
+
+    fn origins(cache: &EntityCache) -> HashMap<u64, PlayerOrigin> {
+        cache
+            .players
+            .iter()
+            .map(|p| {
+                let origin = PlayerOrigin {
+                    nationality: Some("Testland".into()),
+                    birthplace: Some("Testville".into()),
+                };
+                (p.addr, origin)
+            })
+            .collect()
+    }
+
+    fn options(sort: SortField, include_ca_pa: bool, full_export: bool) -> ExportOptions {
+        ExportOptions {
+            club: 42,
+            sort,
+            include_ca_pa,
+            full_export,
+        }
+    }
+
+    fn export_json(
+        players: Vec<CachedPlayer>,
+        include_ca_pa: bool,
+        full_export: bool,
+        today: Option<GameDate>,
+    ) -> String {
+        let schemas = GameBuild::FM27_STEAM.schemas();
+        let cache = cache(players);
+        let opts = options(SortField::Name, include_ca_pa, full_export);
+        export_team_json(schemas, &cache, opts, &origins(&cache), today).unwrap()
     }
 
     fn cache(players: Vec<CachedPlayer>) -> EntityCache {
@@ -731,19 +796,15 @@ mod tests {
                 ("consistency", 20),
             ],
         );
-        let json = export_team_json(
-            schemas,
-            &cache(vec![p]),
-            42,
-            ExportField::Name,
+        let json = export_json(
+            vec![p],
             true,
             false,
             Some(GameDate {
                 day: 200,
                 year: 2026,
             }),
-        )
-        .unwrap();
+        );
         let value: serde_json::Value = serde_json::from_str(&json).unwrap();
         let row = &value[0];
         assert_eq!(row["name"], "Player 1");
@@ -795,48 +856,28 @@ mod tests {
             assert!(best.get(hidden).is_none(), "{hidden} leaked into best");
             assert!(worst.get(hidden).is_none(), "{hidden} leaked into worst");
         }
-        let without = export_team_json(
-            schemas,
-            &cache(vec![player(schemas, 1, 42, 120, 180, &[])]),
-            42,
-            ExportField::Name,
+        let without = export_json(
+            vec![player(schemas, 1, 42, 120, 180, &[])],
             false,
             false,
             None,
-        )
-        .unwrap();
+        );
         let without: serde_json::Value = serde_json::from_str(&without).unwrap();
         assert!(without[0].get("ca").is_none());
         assert!(without[0].get("pa").is_none());
 
-        let mut no_city = player(schemas, 2, 42, 120, 180, &[]);
-        no_city.birthplace = None;
-        let missing = export_team_json(
-            schemas,
-            &cache(vec![no_city]),
-            42,
-            ExportField::Name,
-            false,
-            false,
-            None,
-        )
-        .unwrap();
+        // Origins the game could not supply are null, not placeholder text.
+        let unread = cache(vec![player(schemas, 2, 42, 120, 180, &[])]);
+        let opts = options(SortField::Name, false, false);
+        let missing = export_team_json(schemas, &unread, opts, &HashMap::new(), None).unwrap();
         let missing: serde_json::Value = serde_json::from_str(&missing).unwrap();
-        assert_eq!(missing[0]["cityOfBirth"], "Unknown");
+        assert!(missing[0]["nationality"].is_null());
+        assert!(missing[0]["cityOfBirth"].is_null());
 
         let mut no_height = player(schemas, 3, 42, 120, 180, &[]);
         let height = schemas.field("p_height").unwrap().offset.unwrap().offset() as usize;
         no_height.raw[height..height + 2].copy_from_slice(&0u16.to_le_bytes());
-        let missing_height = export_team_json(
-            schemas,
-            &cache(vec![no_height]),
-            42,
-            ExportField::Name,
-            false,
-            false,
-            None,
-        )
-        .unwrap();
+        let missing_height = export_json(vec![no_height], false, false, None);
         let missing_height: serde_json::Value = serde_json::from_str(&missing_height).unwrap();
         assert!(missing_height[0]["height"].is_null());
     }
@@ -870,16 +911,7 @@ mod tests {
                 ("stamina", 4),
             ],
         );
-        let json = export_team_json(
-            schemas,
-            &cache(vec![p]),
-            42,
-            ExportField::Name,
-            false,
-            false,
-            None,
-        )
-        .unwrap();
+        let json = export_json(vec![p], false, false, None);
         let value: serde_json::Value = serde_json::from_str(&json).unwrap();
         let row = &value[0];
         assert_eq!(row["position"], "GK");
@@ -934,16 +966,7 @@ mod tests {
                 ("p_professionalism", 20),
             ],
         );
-        let json = export_team_json(
-            schemas,
-            &cache(vec![p]),
-            42,
-            ExportField::Name,
-            false,
-            true,
-            None,
-        )
-        .unwrap();
+        let json = export_json(vec![p], false, true, None);
         let value: serde_json::Value = serde_json::from_str(&json).unwrap();
         let row = &value[0];
         assert!(row.get("bestAttributes").is_none());
@@ -992,18 +1015,13 @@ mod tests {
                 ("pos_st", 20),
             ],
         );
-        let csv = export_team_csv(
-            schemas,
-            &cache(vec![p]),
-            42,
-            ExportField::Name,
-            true,
-            Some(GameDate {
-                day: 200,
-                year: 2026,
-            }),
-        )
-        .unwrap();
+        let team = cache(vec![p]);
+        let today = Some(GameDate {
+            day: 200,
+            year: 2026,
+        });
+        let opts = options(SortField::Name, true, false);
+        let csv = export_team_csv(schemas, &team, opts, &origins(&team), today).unwrap();
         let lines: Vec<&str> = csv.lines().collect();
         assert_eq!(lines.len(), 2);
         let header: Vec<&str> = lines[0].split(',').collect();
@@ -1034,23 +1052,24 @@ mod tests {
         assert_eq!(column("ca"), "120");
         assert_eq!(column("pa"), "180");
 
-        // Without CA/PA the columns are omitted entirely.
-        let plain = export_team_csv(
-            schemas,
-            &cache(vec![player(schemas, 2, 42, 120, 180, &[])]),
-            42,
-            ExportField::Name,
-            false,
-            None,
-        )
-        .unwrap();
-        let header = plain.lines().next().unwrap();
+        // Without CA/PA the columns are omitted entirely, and unread origins
+        // leave their cells empty.
+        let team = cache(vec![player(schemas, 2, 42, 120, 180, &[])]);
+        let opts = options(SortField::Name, false, false);
+        let plain = export_team_csv(schemas, &team, opts, &HashMap::new(), None).unwrap();
+        let mut lines = plain.lines();
+        let header: Vec<&str> = lines.next().unwrap().split(',').collect();
+        let row: Vec<&str> = lines.next().unwrap().split(',').collect();
         assert!(
             !header
-                .split(',')
-                .any(|column| column == "ca" || column == "pa")
+                .iter()
+                .any(|column| *column == "ca" || *column == "pa")
         );
-        assert_eq!(plain.lines().nth(1).unwrap().split(',').nth(1), Some(""));
+        assert_eq!(header.len(), row.len());
+        for name in ["nationality", "cityOfBirth"] {
+            let index = header.iter().position(|column| *column == name).unwrap();
+            assert_eq!(row[index], "", "{name}");
+        }
     }
 
     #[test]
@@ -1062,6 +1081,28 @@ mod tests {
     }
 
     #[test]
+    fn cleared_or_stale_origin_results_are_ignored() {
+        let mut state = ExportState {
+            next_request_id: 5,
+            ..ExportState::default()
+        };
+        state.pending = Some(PendingExport {
+            request_id: 4,
+            options: options(SortField::Name, false, false),
+            csv: false,
+        });
+        state.receive(3, Ok(HashMap::new()), None, None, None);
+        assert_eq!(state.pending.as_ref().map(|p| p.request_id), Some(4));
+        assert!(state.status.is_none());
+
+        state.clear();
+        assert!(state.pending.is_none());
+        assert_eq!(state.next_request_id, 5);
+        state.receive(4, Ok(HashMap::new()), None, None, None);
+        assert!(state.status.is_none());
+    }
+
+    #[test]
     fn export_filters_by_team_and_sorts_by_selected_field() {
         let schemas = GameBuild::FM27_STEAM.schemas();
         let cache = cache(vec![
@@ -1069,14 +1110,20 @@ mod tests {
             player(schemas, 2, 42, 200, 100, &[]),
             player(schemas, 3, 99, 250, 250, &[]),
         ]);
-        let names = |field| {
-            export_rows(schemas, &cache, 42, field, false, false, None)
-                .into_iter()
-                .map(|row| row.name)
-                .collect::<Vec<_>>()
+        let names = |sort| {
+            export_rows(
+                schemas,
+                &cache,
+                options(sort, false, false),
+                &HashMap::new(),
+                None,
+            )
+            .into_iter()
+            .map(|row| row.name)
+            .collect::<Vec<_>>()
         };
-        assert_eq!(names(ExportField::Name), ["Player 1", "Player 2"]);
-        assert_eq!(names(ExportField::Ca), ["Player 2", "Player 1"]);
-        assert_eq!(names(ExportField::Pa), ["Player 1", "Player 2"]);
+        assert_eq!(names(SortField::Name), ["Player 1", "Player 2"]);
+        assert_eq!(names(SortField::Ca), ["Player 2", "Player 1"]);
+        assert_eq!(names(SortField::Pa), ["Player 1", "Player 2"]);
     }
 }

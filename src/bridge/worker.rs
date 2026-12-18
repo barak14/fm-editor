@@ -375,6 +375,21 @@ pub(super) fn worker_loop(
                 let _ = tx.send(BridgeResult::NameIndex(result));
             }
 
+            BridgeCmd::LoadPlayerOrigins {
+                request_id,
+                players,
+            } => {
+                let result = match (&fm, &cache) {
+                    (Some(f), Some(_)) => Ok(players
+                        .into_iter()
+                        .map(|addr| (addr, player::read_player_origin(f, addr)))
+                        .collect()),
+                    (Some(_), None) => Err("No save is loaded".to_string()),
+                    (None, _) => Err("No game is attached".to_string()),
+                };
+                let _ = tx.send(BridgeResult::PlayerOrigins { request_id, result });
+            }
+
             BridgeCmd::LoadHumanManager => {
                 if let (Some(f), Some(_c)) = (&fm, &cache) {
                     match entity_load::load_human_manager(f) {
