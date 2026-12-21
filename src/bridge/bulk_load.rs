@@ -10,7 +10,7 @@ use std::collections::HashMap;
 use std::sync::{mpsc, Arc};
 
 use crate::cache::{CachedClub, CachedPlayer, CachedStaff, EntityCache};
-use crate::game_version::{GameBuild, GameVersion};
+use crate::game_version::GameBuild;
 use crate::process::FmProcess;
 
 use super::cmd::BridgeResult;
@@ -284,31 +284,27 @@ pub(super) fn load_entity_cache(
     // ------------------------------------------------------------------
     // Build club_names lookup and wrap
     // ------------------------------------------------------------------
-    // Resolve membership only through the attached build's existing schema.
-    // Game Pass inherits Steam layouts but has not been verified.
-    if supports_club_membership(fm.build) {
-        let clubs_by_addr: HashMap<u64, u32> = clubs.iter().map(|c| (c.addr, c.uid)).collect();
-        for player in &mut players {
-            let phys = |off| crate::player::player_phys_offset(schemas, off, player.person_shift);
-            if supports_fm27_steam_membership(fm.build) {
-                player.owning_club_id = crate::fields::resolve_sub_ptr_mapped(
-                    fm,
-                    player.addr,
-                    "owning_club",
-                    schemas.player_sub_records,
-                    &phys,
-                )
-                .and_then(|addr| clubs_by_addr.get(&addr).copied());
-            }
-            player.club_id = crate::fields::resolve_sub_ptr_mapped(
+    let clubs_by_addr: HashMap<u64, u32> = clubs.iter().map(|c| (c.addr, c.uid)).collect();
+    for player in &mut players {
+        let phys = |off| crate::player::player_phys_offset(schemas, off, player.person_shift);
+        if supports_fm27_steam_membership(fm.build) {
+            player.owning_club_id = crate::fields::resolve_sub_ptr_mapped(
                 fm,
                 player.addr,
-                "club",
+                "owning_club",
                 schemas.player_sub_records,
                 &phys,
             )
             .and_then(|addr| clubs_by_addr.get(&addr).copied());
         }
+        player.club_id = crate::fields::resolve_sub_ptr_mapped(
+            fm,
+            player.addr,
+            "club",
+            schemas.player_sub_records,
+            &phys,
+        )
+        .and_then(|addr| clubs_by_addr.get(&addr).copied());
     }
     let club_names: HashMap<u32, String> = clubs.iter().map(|c| (c.uid, c.name.clone())).collect();
 
@@ -349,10 +345,6 @@ fn read_u64_le(buf: &[u8], off: usize) -> u64 {
 
 fn supports_fm27_steam_membership(build: GameBuild) -> bool {
     build.same_recorded_build(GameBuild::FM27_STEAM)
-}
-
-fn supports_club_membership(build: GameBuild) -> bool {
-    build.version() != GameVersion::Fm27 || !build.uses_gamepass_layout()
 }
 
 fn load_my_clubs(fm: &FmProcess, clubs: &[CachedClub]) -> Option<crate::cache::MyClubs> {
@@ -467,22 +459,6 @@ mod membership_tests {
         let mut moved = GameBuild::detected(steam.recorded, Storefront::Steam);
         moved.addresses.human_manager_vtable_rva += 8;
         assert!(!supports_fm27_steam_membership(moved));
-    }
-
-    #[test]
-    fn gamepass_membership_exclusion_survives_detection_and_storefront_changes() {
-        for candidate in GameBuild::ALL {
-            for storefront in [Storefront::Steam, Storefront::GamePass, Storefront::Epic] {
-                let detected = GameBuild::detected(candidate.recorded, storefront);
-                let expected = candidate.version() != GameVersion::Fm27
-                    || (storefront != Storefront::GamePass
-                        && candidate.storefront() != Storefront::GamePass);
-                assert_eq!(supports_club_membership(detected), expected);
-            }
-        }
-        assert!(!supports_club_membership(GameBuild::FM27_GAMEPASS));
-        assert!(!supports_club_membership(GameBuild::FM27_GAMEPASS_27_1));
-        assert!(supports_club_membership(GameBuild::FM27_STEAM));
     }
     fn club(addr: u64, uid: u32) -> CachedClub {
         CachedClub {

@@ -32,6 +32,8 @@ Windows FM27 Steam fingerprint; imported builds do not enable them.
 - **Clubs** — facilities, supporter profile, reputation, balance, transfer and wage budgets,
   ticket price, stadium names and capacity.
 - **Search** — players, staff and clubs by name, UID and filters.
+- **Export** — a team's current squad to JSON or CSV, with ages, positions, origins,
+  height, attributes and optionally CA/PA. [Details and limits](docs/ui-guide.md#export).
 - **Undo** — every edit, one step at a time.
 
 What can be read and edited differs by game version; see the memory-layout notes below.

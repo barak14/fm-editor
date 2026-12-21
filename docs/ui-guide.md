@@ -61,7 +61,7 @@ Every search starts with **Name/UID**, followed by its supported filters and **R
 - Numeric bounds are inclusive. Invalid numbers or reversed bounds show an explanation and match no records; they are not silently ignored.
 - Click supported column headings to sort. Unknown ages remain last in either direction.
 - When a text field or advanced search does not have keyboard focus, use Up/Down to select a result and Enter to open it. The selected/last-opened row is highlighted.
-- Player **Advanced → Club ID** matches the exact current club UID (for example, Huelva is 1751 and Huelva B is 814499). It does not expand to related clubs or outgoing loans. Blank means no club restriction; invalid input matches no records. Membership is refreshed with **Reload Save**. Current club filtering uses existing FM24/FM27 Steam mappings; FM26 and Game Pass are unavailable.
+- Player **Advanced → Club ID** matches the exact current club UID (for example, Huelva is 1751 and Huelva B is 814499). It does not expand to related clubs or outgoing loans. Blank means no club restriction; invalid input matches no records. Membership is refreshed with **Reload Save**. The current club is the same team → club link the player profile's **Club** row reads, on every FM24, FM26 and FM27 build.
 - **My clubs** appears before Advanced and includes the managed club, its reserve/B and youth squads, incoming loans and owned players loaned elsewhere. It overrides the manual Club ID while preserving its text. Available on verified FM27 Steam layouts; unavailable or incomplete managed-club data disables activation. Reload Save refreshes membership. Clear All preserves the checkbox; Reset all clears both filters.
 - Player **Advanced** exposes only implemented filters. **Clear All** clears the fields shown there; Cancel restores the state from before the dialog opened.
 - Position filters use explicit checkboxes and an editable **minimum familiarity (1–20)** per position. A player must meet at least one selected position's minimum (OR); no selected positions means no position restriction. Defaults are 2, preserving the previous “greater than 1” filter. Unmapped/missing or invalid familiarity values never match a selected position. No colour cycling is required.
@@ -108,8 +108,9 @@ Managed clubs is the default scope; select an exact club by name/UID to narrow i
 Current membership includes youth and incoming loans and excludes away loans.
 Unlike the player-search **My clubs** filter, contract ownership is not included.
 Unavailable managed-club data requires an explicit club selection.
-Current club scope uses the inherited FM24/FM27 Steam mappings. FM26 and Game
-Pass are unavailable; this feature adds no new field mappings.
+Current club scope uses the same team → club link as the player profile's
+**Club** row, on every FM24, FM26 and FM27 build; this feature adds no new field
+mappings.
 
 The solver fills as many slots as possible, then maximizes the whole XI's score
 without using a player twice. Minimum familiarity defaults to 15 (accomplished),
@@ -152,8 +153,8 @@ change clears them.
 **Export** writes one team's players to a file. Choose the team by name or club
 UID, then **Sort by** Name, Age, CA (highest first) or PA (highest first). The
 team is its current squad, as in Best XI: incoming loans are included and players
-loaned out are not. FM27 Game Pass builds do not resolve current club membership,
-so Export finds no players there and says so instead of writing an empty file.
+loaned out are not. A team with no current players is reported instead of
+writing an empty file.
 
 Each player has their name, age, primary position (the position with the highest
 familiarity), nationality, city of birth and height. **Include CA/PA** adds

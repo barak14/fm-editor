@@ -110,36 +110,40 @@ A branch push triggers the workflow immediately once the workflow file is pushed
 The Actions **Run workflow** button/manual dispatch requires the workflow to exist
 on the repository's default branch first. No push or dispatch publishes a release.
 
-## Preparing 0.5.2
+## Preparing 0.6.0
 
-The application version is `0.5.2`; the new tag is `v0.5.2`. Use the 0.5.2
+The application version is `0.6.0`; the new tag is `v0.6.0`. Use the 0.6.0
 section of [the changelog](../CHANGELOG.md) and the
-[release notes](release-notes/0.5.2.md). This release records FM27 Game Pass
-0.9.2701.0 and Steam 27.2.0 and 27.2.1. `v0.5.1` stays at
-`afb9efdd6fa127e640d00347efcd00b34700a3b6` with its published assets. No
-dependency changed since 0.5.1.
+[release notes](release-notes/0.6.0.md). This release adds the Export page and
+current club membership on FM27 Game Pass; recorded builds are unchanged from
+0.5.2. `v0.5.2` stays at
+`257cbaae81744fa28d32ff09357a38f0dbd93af8` with its published assets. No
+dependency changed since 0.5.2.
 
 1. Push the prepared source and require both **Build and package** jobs to pass
    for that exact commit. Download the Windows and Linux portable artifacts;
-   their `BUILD-INFO.json` must say `0.5.2` and identify that commit.
+   their `BUILD-INFO.json` must say `0.6.0` and identify that commit.
 2. Smoke-test the extracted **Windows** release binary against FM27 Game Pass
-   0.9.2701.0: attach, confirm the toolbar does not say "read-only: detected
-   addresses" and the game-detection log names schema `FM27_GAMEPASS_27_2_1`,
-   then one controlled edit and Undo. Smoke-test the Linux binary against
-   Steam 27.2.1 the same way with `FM27_STEAM_27_2_1`; if no Steam write is
-   checked, say so in the release notes.
-3. Create the **new** `v0.5.2` tag at the checked commit and a draft GitHub
+   0.9.2701.0: attach, confirm the game-detection log names schema
+   `FM27_GAMEPASS_27_2_1`, then one controlled edit and Undo. Export your own
+   club and compare its players with FM's squad screen, including any incoming
+   or outgoing loans; check the Club ID search and Best XI list the same squad.
+3. Smoke-test Export with the **Linux** binary on a Steam build available here
+   (FM24 or FM26 under Proton): export one team as JSON, then **Full export**
+   as CSV, and check a few players' ages, positions and attributes against FM.
+   Record the build and result under "Tested here" in the release notes.
+4. Create the **new** `v0.6.0` tag at the checked commit and a draft GitHub
    prerelease with both portable archives, the matching source and combined
-   `SHA256SUMS`. Never move `v0.5.1` or replace its binaries.
-4. Pin native packaging in a follow-up commit: record
-   `packaging/releases/v0.5.2.json` from the successful run (commit, run,
+   `SHA256SUMS`. Never move `v0.5.2` or replace its binaries.
+5. Pin native packaging in a follow-up commit: record
+   `packaging/releases/v0.6.0.json` from the successful run (commit, run,
    archive/executable/canonical hashes), then update the Arch recipe, staging
    helper, workflow default and [native packages guide](native-packages.md)
    together. Attach the installer, Arch package and packaging source from that
    run's **Native packages** artifacts and regenerate `SHA256SUMS`.
 
 The [0.4.1 notes](release-notes/0.4.1.md) keep that release's reporter retest
-instructions; they still apply to 0.5.2's detection logs.
+instructions; they still apply to 0.6.0's detection logs.
 
 Version/changelog preparation or a CI artifact does not publish a release,
 create a tag or establish that all release gates have passed. Publication and
