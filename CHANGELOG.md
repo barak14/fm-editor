@@ -7,6 +7,10 @@ A new **Export** page writes a team's squad to JSON or CSV, and FM27 Game Pass n
 - Add an **Export** page that writes a team's current squad to JSON or CSV: name, age, primary position, best and worst attributes or every attribute group, nationality, city of birth, height and optionally CA/PA. Nationality and city of birth are read from the game only when exporting, so loading a save is not slowed. Contributed by @simonevazzana.
 - FM27 Game Pass resolves each player's current club through the release's team → club link, the same one its player profile's Club row already read. Club ID search, Best XI and Export now work there instead of finding no players. Contract ownership and My clubs stay Steam-only.
 
+### Packaging
+
+- Pin the 0.6.0 native packaging identity to the immutable `v0.6.0` application tag at commit `96b511075110eacc3fc09e75a883e57b92b2d830` from successful build `50701238169`, with an independent packaging revision.
+
 ## 0.5.2 (prerelease)
 
 FM27 27.2.1 is recorded on Steam and Game Pass, and Steam 27.2.0 on Steam, so they attach editable instead of read-only. Game Pass 0.9.2701.0 was checked in game here, including an edit and Undo; the Steam builds were not.

@@ -16,10 +16,10 @@ import tempfile
 from native_package_common import extract_portable, verify_checksum
 
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = "0.5.2"
-ARCHIVE_NAME = "fm-editor-0.5.2-linux-input.tar"
-ARCHIVE_ROOT = "fm-editor-0.5.2-linux-x64"
-ARCHIVE_SHA256 = "e2b596b88d7ca811fc89c6d3a9059bfdd6cac833763891b9143fe7b100c8b05a"
+VERSION = "0.6.0"
+ARCHIVE_NAME = "fm-editor-0.6.0-linux-input.tar"
+ARCHIVE_ROOT = "fm-editor-0.6.0-linux-x64"
+ARCHIVE_SHA256 = "f5e8cc1b3f17f53c19f4c5766b77ee17c449b3472181702de6f621558d892213"
 DESKTOP_SHA256 = "d54a0fd346af7814c55176bcb0754d38ac1fbf957ac7243ab211a9f5cf5864a5"
 ICON_SHA256 = "205ab5d2560312caeb1cda6b33b2e92baa4b4ab54e00a79a54b8b538cae348a8"
 
