@@ -901,8 +901,8 @@ contract-type tooling, contract ownership, My clubs and club policy
 Current club membership (player +0x130 → team +0x30 → club) is enabled on Game
 Pass from 0.6.0. It is the same release-layout chain the player profile's Club
 row already read on Game Pass, so Club ID search, Best XI and Export use it.
-Comparing a squad listed this way with FM's squad screen on 0.9.2701.0 is not
-yet checked here.
+On 0.9.2701.0 (2026-12-21) the managed club's squad listed this way by Export,
+Club ID search and Best XI matched FM's squad screen.
 
 A new Store package needs this redone. The module scan (`src/process/layout_detect.rs`)
 now finds the cluster and classes on an unrecorded package; record what it finds
