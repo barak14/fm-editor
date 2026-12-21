@@ -387,32 +387,6 @@ mod tests {
         }
     }
 
-    #[test]
-    fn unsupported_builds_do_not_reuse_a_lineup() {
-        let ctx = egui::Context::default();
-        let cache = Arc::new(EntityCache {
-            my_clubs: None,
-            players: vec![],
-            staff: vec![],
-            clubs: vec![],
-            club_names: Default::default(),
-        });
-        let mut state = BestXiState::default();
-        state.source = Some(cache.clone());
-        state.lineup = Some(Lineup {
-            pool_size: 0,
-            selected: vec![None; 11],
-            ranked: vec![vec![]; 11],
-        });
-        let _ = ctx.run(Default::default(), |ctx| {
-            egui::CentralPanel::default().show(ctx, |ui| {
-                show(ui, &mut state, GameBuild::FM27_GAMEPASS, Some(&cache));
-            });
-        });
-        assert!(state.source.is_none());
-        assert!(state.lineup.is_none());
-    }
-
     fn text_contents(shape: &egui::Shape, texts: &mut Vec<String>) {
         match shape {
             egui::Shape::Text(text) => texts.push(text.galley.text().to_owned()),

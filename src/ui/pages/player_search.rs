@@ -875,16 +875,12 @@ mod position_tests {
     }
 }
 
-/// Game Pass builds are unverified even when they share a release layout.
 pub fn club_filter_supported(build: GameBuild) -> bool {
-    let unsupported_gamepass =
-        build.version() == crate::game_version::GameVersion::Fm27 && build.uses_gamepass_layout();
-    !unsupported_gamepass
-        && build
-            .schemas()
-            .player_sub_records
-            .iter()
-            .any(|sr| sr.id == "club")
+    build
+        .schemas()
+        .player_sub_records
+        .iter()
+        .any(|sr| sr.id == "club")
 }
 
 #[cfg(test)]
@@ -893,22 +889,19 @@ mod club_filter_tests {
     use crate::game_version::GameBuild;
 
     #[test]
-    fn shared_layout_preserves_build_specific_club_support() {
+    fn every_storefront_of_a_release_shares_current_club_support() {
         assert!(club_filter_supported(GameBuild::FM27_STEAM));
-        assert!(!club_filter_supported(GameBuild::FM27_GAMEPASS));
+        assert!(club_filter_supported(GameBuild::FM27_GAMEPASS));
+        assert!(club_filter_supported(GameBuild::FM27_GAMEPASS_27_1));
         for storefront in [
             crate::game_version::Storefront::GamePass,
             crate::game_version::Storefront::Steam,
         ] {
-            assert!(!club_filter_supported(GameBuild::detected(
+            assert!(club_filter_supported(GameBuild::detected(
                 GameBuild::FM27_GAMEPASS.recorded,
                 storefront,
             )));
         }
-        assert!(!club_filter_supported(GameBuild::detected(
-            GameBuild::FM27_STEAM.recorded,
-            crate::game_version::Storefront::GamePass,
-        )));
     }
     fn row(uid: u32, club_id: Option<u32>) -> CachedPlayer {
         CachedPlayer {
@@ -1004,7 +997,7 @@ mod club_filter_tests {
         state.club_id = "1751".into();
         // FM26 maps the current club (player+0x130 -> team+0x30) since 2026-11-01.
         assert_eq!(filter(GameBuild::FM26_STEAM, None, &rows, &state).len(), 1);
-        assert!(filter(GameBuild::FM27_GAMEPASS, None, &rows, &state).is_empty());
+        assert_eq!(filter(GameBuild::FM27_GAMEPASS, None, &rows, &state).len(), 1);
     }
     #[test]
     fn inactive_manual_id_is_preserved_and_not_validated_or_counted() {

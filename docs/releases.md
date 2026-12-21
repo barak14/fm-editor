@@ -114,8 +114,9 @@ on the repository's default branch first. No push or dispatch publishes a releas
 
 The application version is `0.6.0`; the new tag is `v0.6.0`. Use the 0.6.0
 section of [the changelog](../CHANGELOG.md) and the
-[release notes](release-notes/0.6.0.md). This release adds the Export page;
-recorded builds are unchanged from 0.5.2. `v0.5.2` stays at
+[release notes](release-notes/0.6.0.md). This release adds the Export page and
+current club membership on FM27 Game Pass; recorded builds are unchanged from
+0.5.2. `v0.5.2` stays at
 `257cbaae81744fa28d32ff09357a38f0dbd93af8` with its published assets. No
 dependency changed since 0.5.2.
 
@@ -124,8 +125,9 @@ dependency changed since 0.5.2.
    their `BUILD-INFO.json` must say `0.6.0` and identify that commit.
 2. Smoke-test the extracted **Windows** release binary against FM27 Game Pass
    0.9.2701.0: attach, confirm the game-detection log names schema
-   `FM27_GAMEPASS_27_2_1`, then one controlled edit and Undo. Export finds no
-   players on Game Pass; confirm it says so and writes no file.
+   `FM27_GAMEPASS_27_2_1`, then one controlled edit and Undo. Export your own
+   club and compare its players with FM's squad screen, including any incoming
+   or outgoing loans; check the Club ID search and Best XI list the same squad.
 3. Smoke-test Export with the **Linux** binary on a Steam build available here
    (FM24 or FM26 under Proton): export one team as JSON, then **Full export**
    as CSV, and check a few players' ages, positions and attributes against FM.

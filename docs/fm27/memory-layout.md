@@ -895,8 +895,14 @@ vtable gp+0x4859618 on Game Pass (Steam 0x4B00AE8). `contract_vtable_rva` in
 fingerprint-gated to Steam.
 
 Still disabled or unverified on Game Pass: club finances, stadium, the
-contract-type tooling, club membership / My clubs and club policy
+contract-type tooling, contract ownership, My clubs and club policy
 (fingerprint-gated to Steam).
+
+Current club membership (player +0x130 → team +0x30 → club) is enabled on Game
+Pass from 0.6.0. It is the same release-layout chain the player profile's Club
+row already read on Game Pass, so Club ID search, Best XI and Export use it.
+Comparing a squad listed this way with FM's squad screen on 0.9.2701.0 is not
+yet checked here.
 
 A new Store package needs this redone. The module scan (`src/process/layout_detect.rs`)
 now finds the cluster and classes on an unrecorded package; record what it finds
@@ -1078,8 +1084,10 @@ The game's squad navigation independently shows:
 Youth squads belonging to the same club require no separate club UID.
 Membership expansion follows these reserve vectors only, never fuzzy names or
 general affiliates. Cycles are deduplicated; malformed or incomplete reserve
-graphs make My clubs unavailable. These additions are enabled only for FM27
-Steam; Game Pass and other builds have not been verified for this capability.
+graphs make My clubs unavailable. My clubs and contract ownership are enabled
+only for FM27 Steam; Game Pass and other builds have not been verified for them.
+Current club membership alone is enabled on every build (see
+[Game Pass build](#game-pass-build)).
 No game-memory writes were performed for this read-only feature.
 
 Verified module SHA-256: `BC940E472418FC5C214208D7CF30FECF600F689B6F9D71C11BA19A2DF0FE057F`.
